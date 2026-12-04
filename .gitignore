@@ -1,0 +1,7 @@
+# CSV originale AIFA (82 MB): si scarica dal sito, vedi README
+dati/*.csv
+
+# File di sistema
+.DS_Store
+Thumbs.db
+node_modules/
