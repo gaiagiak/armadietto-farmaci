@@ -1,10 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/confezione.dart';
 import '../../state/armadietto_provider.dart';
 import '../../state/impostazioni_provider.dart';
 import '../widgets/riga_confezione.dart';
+import 'package:go_router/go_router.dart';
 
 /// La schermata principale: l'elenco delle confezioni in uso,
 /// dalla più vicina alla scadenza. Osserva i provider di Riverpod
@@ -36,7 +37,7 @@ class ArmadiettoScreen extends ConsumerWidget {
                   child: RigaConfezione(
                     confezione: confezione,
                     giorniPreavviso: giorniPreavviso,
-                    onTap: () => _mostraAzioni(context, ref, confezione),
+                    onTap: () => context.go('/confezione/${confezione.id}'),
                   ),
                 );
               },
@@ -65,41 +66,6 @@ class ArmadiettoScreen extends ConsumerWidget {
     );
   }
 
-  /// TEMPORANEO: un pannello con due azioni, finché non c'è il Dettaglio.
-  void _mostraAzioni(BuildContext context, WidgetRef ref, Confezione confezione) {
-    final armadietto = ref.read(armadiettoProvider.notifier);
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              title: Text(confezione.nome),
-              subtitle: const Text('Azioni di prova: poi ci sarà il Dettaglio'),
-            ),
-            if (!confezione.aperta)
-              ListTile(
-                leading: const Icon(Icons.lock_open),
-                title: const Text('Segna come aperta oggi (28 giorni)'),
-                onTap: () {
-                  armadietto.segnaAperta(confezione.id, data: DateTime.now(), giorni: 28);
-                  Navigator.pop(context); // chiude il pannello
-                },
-              ),
-            ListTile(
-              leading: const Icon(Icons.check),
-              title: const Text('Segna come finita'),
-              onTap: () {
-                armadietto.segnaFinita(confezione.id);
-                Navigator.pop(context);
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   /// TEMPORANEO: aggiunge una confezione finta, finché non c'è la schermata Aggiungi.
   void _aggiungiDiProva(WidgetRef ref) {

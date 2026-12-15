@@ -1,0 +1,115 @@
+# Diario delle scelte
+
+Per ogni scelta: cosa ho deciso, perché, e cosa ho scartato.
+
+## Dati
+
+### Catalogo AIFA filtrato e pubblicato come JSON (dicembre)
+- **Cosa:** uno script Node legge il CSV AIFA delle confezioni (160.075 righe),
+  tiene solo i farmaci da farmacia di uso domestico e produce `farmaci.json`
+  (8.508 confezioni, circa 3 MB, circa 165 KB compresso), pubblicato su GitHub Pages.
+- **Perché:** il CSV completo è troppo grande per un'app e contiene farmaci ospedalieri
+  e iniettabili inutili in casa. GitHub Pages è gratuito, usa HTTPS e permette
+  di scaricare il file anche dalla versione web dell'app.
+- **Scartato:** scaricare il CSV direttamente nell'app (troppo pesante, da filtrare ogni volta).
+
+### Niente login, dati solo sul dispositivo
+- **Cosa:** il catalogo si scarica dalla rete; l'armadietto resta in locale.
+- **Perché:** indicazione del professore; un account non aggiunge valore all'esame.
+  In più i farmaci di una persona sono dati sanitari (categoria particolare per il GDPR):
+  tenerli sul dispositivo evita il problema alla radice.
+- **Limite consapevole:** armadietti separati su telefono e browser.
+
+## Architettura
+
+### Codice diviso in strati: models / data / state / ui
+- **Perché:** ogni strato ha un compito solo. Le schermate non sanno dove sono salvati
+  i dati; i modelli non sanno niente dell'interfaccia.
+- **Esempio:** aggiungendo Hive non ho cambiato nessuna schermata.
+
+### Oggetti immutabili con copyWith
+- **Perché:** con le interfacce reattive l'interfaccia si ricostruisce dallo stato.
+  Creare un oggetto nuovo a ogni modifica rende il cambiamento chiaro e sicuro.
+
+### Scadenza effettiva = la prima tra scadenza stampata e apertura + giorni di validità
+- **Perché:** un farmaco aperto può scadere prima della data sulla scatola.
+  I calcoli sono in UTC sulle sole date, per evitare errori con l'ora legale.
+
+## Stato: Riverpod
+
+- **Cosa:** Notifier per l'armadietto e le impostazioni, più un provider derivato
+  per le confezioni in uso, ordinate per scadenza.
+- **Perché:** lo stato è condiviso da più schermate. Riverpod lo rende disponibile
+  in tutto l'albero senza passarlo di widget in widget (stesso principio degli
+  InheritedWidget). `watch` per osservare, `read` per agire.
+- **Scartato:** setState (solo stato locale), Provider (meno sicuro ai tipi),
+  generazione di codice di Riverpod (passaggio in più non necessario).
+
+## Salvataggio: Hive (hive_ce)
+
+- **Cosa:** database chiave-valore locale; box `armadietto` (chiave = id della
+  confezione, valore = toJson) e box `impostazioni`.
+- **Perché:** Dart puro, funziona uguale su Android e web (IndexedDB); nessun SQL.
+  Uso hive_ce perché il pacchetto hive originale non è più mantenuto.
+- **Scartato:** shared_preferences (solo piccole impostazioni), sqflite (sul web non
+  funziona da solo, richiede SQL), adapter di Hive (salvare mappe con toJson è più semplice).
+- **Dettaglio:** i box si aprono una volta nel main, prima di runApp; poi lettura e
+  scrittura sono immediate.
+
+### Repository tra Notifier e Hive
+- **Perché:** è l'unico punto che conosce Hive. Nei test lo sostituisco con un
+  repository finto in memoria (override del provider), quindi i test girano senza database.
+- **Vantaggio futuro:** passare a un backend con login cambierebbe solo questo strato.
+
+### Tutte le modifiche passano da `aggiorna`
+- **Perché:** `aggiorna` salva e aggiorna lo state insieme. Le azioni come segnaAperta
+  e segnaFinita lo usano, quindi il salvataggio non si può dimenticare.
+
+  ## Navigazione: go_router
+
+### go_router invece del semplice Navigator
+- **Cosa:** ogni pagina ha un indirizzo: `/` per l'Armadietto, `/confezione/:id` per il Dettaglio.
+- **Perché:** l'app deve funzionare anche sul web. Con il solo `Navigator.push`
+  l'indirizzo del browser non cambia: ricaricando la pagina (F5) si torna sempre
+  all'inizio, e il tasto indietro del browser funziona male. Con go_router ogni
+  pagina ha il suo URL, quindi F5, preferiti e tasto indietro funzionano come in
+  un sito vero. Su Android il comportamento è lo stesso, con lo stesso codice.
+- **In più:** tutte le pagine sono dichiarate in un solo file (`router.dart`),
+  come le Routes di Angular. Pacchetto ufficiale del team Flutter, indicato a lezione.
+- **Scartato:** Navigator con push/pop (nessun URL sul web).
+
+### Il Dettaglio riceve solo l'id, non la confezione
+- **Perché:** l'id arriva dall'indirizzo, e il Dettaglio cerca da solo la confezione
+  nell'armadietto (provider). Così la pagina funziona anche se viene aperta
+  direttamente dall'URL o ricaricata con F5, quando non c'è nessun oggetto da
+  passare. Se la confezione non esiste (URL sbagliato o confezione eliminata)
+  mostra un messaggio e il pulsante per tornare all'elenco.
+
+### Il Dettaglio è una sotto-rotta di "/"
+- **Perché:** dice a go_router che il Dettaglio sta "sopra" l'Armadietto. Anche
+  aprendolo direttamente dall'indirizzo, sotto c'è l'elenco: la freccia indietro
+  compare e funziona.
+
+### Sempre `context.go`, non `context.push`
+- **Perché:** `go` va a un indirizzo e ricostruisce la pila delle pagine dalla mappa
+  delle rotte, aggiornando sempre l'URL del browser. `push` mette una pagina sopra
+  l'altra e, sul web, di base non aggiorna l'URL.
+
+### Indirizzi con il # (strategia predefinita)
+- **Perché:** la parte dopo il `#` la legge solo l'app, mentre il server vede sempre
+  lo stesso indirizzo. Su GitHub Pages ricaricare una pagina interna non dà errore 404.
+- **Scartato:** indirizzi senza # (più eleganti, ma su GitHub Pages un refresh dà 404).
+
+## Material: migrazione a material_ui
+- **Cosa:** gli import `package:flutter/material.dart` sono stati sostituiti con
+  `package:material_ui/material_ui.dart` (con `dart fix --apply`).
+- **Perché:** da Flutter 3.50 Material è un pacchetto separato dal framework e il
+  vecchio import è deprecato. go_router usa già il nuovo pacchetto: mescolare le due
+  librerie causava un errore (l'AppBar non trovava le MaterialLocalizations), perché
+  per Dart sono tipi diversi. Migrando tutta l'app il problema è sparito.
+
+## Ambiente di sviluppo
+
+### Telefono reale + Chrome, niente emulatore
+- **Perché:** il mio PC ha un processore ARM, e l'emulatore Android non è supportato
+  su Windows ARM. Sviluppo in Chrome e provo su Android con il telefono via USB.

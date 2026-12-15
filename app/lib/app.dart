@@ -1,21 +1,22 @@
-import 'package:flutter/material.dart';
 
-import 'ui/screens/armadietto_screen.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'router.dart';
 import 'ui/tema.dart';
 
-/// Il widget radice: configura l'app (titolo, temi) e sceglie la prima schermata.
+/// Il widget radice: configura l'app (titolo, temi) e la navigazione.
 class App extends StatelessWidget {
   const App({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return MaterialApp.router(
       title: 'Armadietto dei farmaci',
-      debugShowCheckedModeBanner: false, // toglie la scritta "DEBUG" in alto
+      debugShowCheckedModeBanner: false,
       theme: temaChiaro(),
       darkTheme: temaScuro(),
-      themeMode: ThemeMode.system, // per ora segue il telefono; poi lo sceglierà l'utente
-      home: const ArmadiettoScreen(),
+      themeMode: ThemeMode.system,
+      routerConfig: router, // la mappa delle pagine
     );
   }
 }
