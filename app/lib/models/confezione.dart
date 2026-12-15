@@ -54,7 +54,7 @@ class Confezione {
       );
 
   /// Da mappa JSON (letta da Hive) a oggetto.
-  /// Hive restituisce le mappe come Map<dynamic, dynamic>:
+  /// Hive restituisce le mappe come `Map<dynamic, dynamic>`:
   /// per questo la mappa del farmaco viene convertita con Map.from.
   factory Confezione.fromJson(Map<String, dynamic> json) => Confezione(
         id: json['id'] as String,
