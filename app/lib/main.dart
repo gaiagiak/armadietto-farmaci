@@ -1,12 +1,19 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
 
 import 'app.dart';
+import 'data/nomi_box.dart';
 
-/// Punto di partenza dell'app, come main.ts in Angular.
-/// ProviderScope, in cima all'albero, rende disponibili i provider
-/// di Riverpod a tutti i widget (come un InheritedWidget).
-/// Più avanti qui inizializzeremo anche Hive.
-void main() {
+/// Punto di partenza dell'app.
+/// Prima di mostrare qualsiasi cosa, prepara Hive e apre i box:
+/// è l'unica operazione lenta, e la facciamo una volta sola.
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Hive.initFlutter();
+  await Hive.openBox(boxArmadietto);
+  await Hive.openBox(boxImpostazioni);
+
   runApp(const ProviderScope(child: App()));
 }

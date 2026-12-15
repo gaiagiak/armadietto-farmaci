@@ -1,24 +1,26 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/dati_di_prova.dart';
+import '../data/armadietto_repository.dart';
 import '../models/confezione.dart';
 import '../models/scadenza.dart';
 
 /// Tiene lo stato dell'armadietto (la lista di tutte le confezioni)
-/// e offre le azioni per modificarlo. È il "service" dell'armadietto.
+/// e offre le azioni per modificarlo.
+/// Ogni azione fa due cose insieme: salva nel repository (ciò che resta)
+/// e aggiorna lo state (ciò che si vede).
 class ArmadiettoNotifier extends Notifier<List<Confezione>> {
-  /// Lo stato iniziale. Per ora i dati di prova; poi li leggerà da Hive.
+  ArmadiettoRepository get _repository => ref.read(armadiettoRepositoryProvider);
+
   @override
-  List<Confezione> build() => datiDiProva();
+  List<Confezione> build() => ref.watch(armadiettoRepositoryProvider).carica();
 
   void aggiungi(Confezione nuova) {
-    // Non si modifica la lista esistente: se ne crea una nuova.
-    // Assegnare "state" avvisa tutti i widget che lo osservano.
+    _repository.salva(nuova);
     state = [...state, nuova];
   }
 
   void aggiorna(Confezione aggiornata) {
-    // Nuova lista: uguale a prima, ma con la confezione aggiornata al suo posto
+    _repository.salva(aggiornata);
     state = [
       for (final c in state)
         if (c.id == aggiornata.id) aggiornata else c,
@@ -36,6 +38,7 @@ class ArmadiettoNotifier extends Notifier<List<Confezione>> {
   }
 
   void elimina(String id) {
+    _repository.elimina(id);
     state = state.where((c) => c.id != id).toList();
   }
 }

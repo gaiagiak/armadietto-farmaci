@@ -1,51 +1,83 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// Sostituisci "armadietto" con il nome del tuo progetto (prima riga di pubspec.yaml)
+import 'package:armadietto/data/armadietto_repository.dart';
 import 'package:armadietto/models/confezione.dart';
-import 'package:armadietto/models/scadenza.dart';
 import 'package:armadietto/state/armadietto_provider.dart';
 
+/// Repository finto: tiene le confezioni in una mappa in memoria, senza Hive.
+/// Estende quello vero e ne sostituisce i tre metodi.
+class RepositoryFinto extends ArmadiettoRepository {
+  final _dati = <String, Confezione>{};
+
+  @override
+  List<Confezione> carica() => _dati.values.toList();
+
+  @override
+  void salva(Confezione confezione) => _dati[confezione.id] = confezione;
+
+  @override
+  void elimina(String id) => _dati.remove(id);
+}
+
+/// Crea un "armadietto di prova" che usa il repository indicato.
+ProviderContainer creaContainer(ArmadiettoRepository repository) =>
+    ProviderContainer(
+      overrides: [armadiettoRepositoryProvider.overrideWithValue(repository)],
+    );
+
+Confezione prova(String id, DateTime scadenza) =>
+    Confezione(id: id, nomeLibero: 'Prova $id', scadenza: scadenza);
+
 void main() {
-  // Un ProviderContainer è un "armadietto di prova" senza interfaccia:
-  // si leggono e si modificano i provider come farebbe l'app.
   late ProviderContainer container;
 
-  setUp(() => container = ProviderContainer());
+  // Prima di ogni test: un armadietto nuovo, con un repository finto vuoto
+  setUp(() => container = creaContainer(RepositoryFinto()));
   tearDown(() => container.dispose());
 
-  Confezione prova(String id, DateTime scadenza) =>
-      Confezione(id: id, nomeLibero: 'Prova $id', scadenza: scadenza);
-
   test('aggiungi mette la confezione tra quelle in uso', () {
-    final prima = container.read(confezioniInUsoProvider).length;
     container.read(armadiettoProvider.notifier).aggiungi(prova('x', DateTime(2030, 1, 1)));
-    expect(container.read(confezioniInUsoProvider).length, prima + 1);
+    expect(container.read(confezioniInUsoProvider).map((c) => c.id), ['x']);
   });
 
   test('una confezione finita sparisce dalle confezioni in uso', () {
     final armadietto = container.read(armadiettoProvider.notifier);
     armadietto.aggiungi(prova('x', DateTime(2030, 1, 1)));
-    final prima = container.read(confezioniInUsoProvider).length;
     armadietto.segnaFinita('x');
-    expect(container.read(confezioniInUsoProvider).length, prima - 1);
+    expect(container.read(confezioniInUsoProvider), isEmpty);
     // ma resta nell'armadietto, segnata come finita
-    expect(container.read(armadiettoProvider).any((c) => c.id == 'x' && c.finita), isTrue);
+    expect(container.read(armadiettoProvider).single.finita, isTrue);
   });
 
-  test('le confezioni in uso sono ordinate per scadenza effettiva', () {
-    final inUso = container.read(confezioniInUsoProvider);
-    for (var i = 1; i < inUso.length; i++) {
-      final precedente = scadenzaEffettiva(inUso[i - 1]);
-      final attuale = scadenzaEffettiva(inUso[i]);
-      expect(precedente.isAfter(attuale), isFalse);
-    }
+  test('le confezioni in uso sono ordinate per scadenza', () {
+    final armadietto = container.read(armadiettoProvider.notifier);
+    armadietto.aggiungi(prova('b', DateTime(2031, 1, 1)));
+    armadietto.aggiungi(prova('a', DateTime(2030, 1, 1)));
+    armadietto.aggiungi(prova('c', DateTime(2032, 1, 1)));
+    final ordine = container.read(confezioniInUsoProvider).map((c) => c.id);
+    expect(ordine, ['a', 'b', 'c']);
   });
 
   test('elimina toglie la confezione', () {
     final armadietto = container.read(armadiettoProvider.notifier);
     armadietto.aggiungi(prova('x', DateTime(2030, 1, 1)));
     armadietto.elimina('x');
-    expect(container.read(armadiettoProvider).any((c) => c.id == 'x'), isFalse);
+    expect(container.read(armadiettoProvider), isEmpty);
+  });
+
+  test('i dati sopravvivono a un riavvio', () {
+    // Lo stesso repository, usato da due "avvii" diversi dell'app
+    final repository = RepositoryFinto();
+
+    final primoAvvio = creaContainer(repository);
+    final armadietto = primoAvvio.read(armadiettoProvider.notifier);
+    armadietto.aggiungi(prova('x', DateTime(2030, 1, 1)));
+    armadietto.segnaFinita('x');
+    primoAvvio.dispose(); // l'app si chiude
+
+    final secondoAvvio = creaContainer(repository); // l'app si riapre
+    expect(secondoAvvio.read(armadiettoProvider).single.finita, isTrue);
+    secondoAvvio.dispose();
   });
 }
