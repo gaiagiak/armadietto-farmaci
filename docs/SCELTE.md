@@ -108,6 +108,35 @@ Per ogni scelta: cosa ho deciso, perché, e cosa ho scartato.
   librerie causava un errore (l'AppBar non trovava le MaterialLocalizations), perché
   per Dart sono tipi diversi. Migrando tutta l'app il problema è sparito.
 
+  ## Logica delle confezioni
+
+### Funzioni pure nello strato models (operazioni.dart)
+- **Cosa:** `apriScatola` e `usaUnita` ricevono una confezione e ne restituiscono
+  una nuova (o due), senza salvare niente. Il Notifier le applica, salva nel
+  repository e aggiorna lo state.
+- **Perché:** la logica si testa da sola, senza Riverpod né Hive, e il Notifier
+  resta semplice. Le ho scritte e provate prima in DartPad.
+- **Nomi diversi dalle azioni** (usaUnita / segnaUso): con lo stesso nome, dentro
+  il Notifier la chiamata si riferirebbe all'azione stessa (shadowing).
+
+### Aprire una confezione da più scatole la divide in due voci
+- **Cosa:** una voce aperta (quantità 1, stesso id) e una con le scatole restanti
+  chiuse (id nuovo).
+- **Perché:** ogni scatola aperta ha la sua data di apertura e quindi la sua
+  scadenza effettiva. L'id nuovo serve perché in Hive l'id è la chiave: con lo
+  stesso id una voce sovrascriverebbe l'altra.
+
+### Compresse e bustine si contano (unitaTotali, unitaRimaste)
+- **Cosa:** "Segna uso" toglie un'unità. Finita una scatola si passa alla
+  successiva; finita l'ultima, la confezione è finita.
+- **Campi nullable:** null = prodotto che non si conta (sciroppi, colliri).
+  Così anche le confezioni salvate prima di questa modifica, senza questi campi,
+  si leggono ancora senza errori (migrazione dei dati).
+
+### Test prima del codice
+- Per il passaggio alla scatola successiva ho scritto prima il test e poi il
+  codice che lo fa passare (test-driven development).
+
 ## Ambiente di sviluppo
 
 ### Telefono reale + Chrome, niente emulatore
