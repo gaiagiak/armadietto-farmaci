@@ -80,4 +80,32 @@ void main() {
     expect(secondoAvvio.read(armadiettoProvider).single.finita, isTrue);
     secondoAvvio.dispose();
   });
+
+  test('aprire una confezione da tre crea due voci, entrambe salvate', () {
+    final repository = RepositoryFinto();
+    final primoAvvio = creaContainer(repository);
+    primoAvvio.read(armadiettoProvider.notifier).aggiungi(Confezione(
+        id: 'x', nomeLibero: 'Sciroppo', scadenza: DateTime(2030, 1, 1), quantita: 3));
+    primoAvvio
+        .read(armadiettoProvider.notifier)
+        .segnaAperta('x', data: DateTime(2026, 12, 19), giorni: 7);
+    primoAvvio.dispose();
+
+    // Dopo il "riavvio" le voci devono essere due, lette dal repository
+    final secondoAvvio = creaContainer(repository);
+    final voci = secondoAvvio.read(armadiettoProvider);
+    expect(voci.length, 2);
+    expect(voci.where((c) => c.aperta).single.quantita, 1);
+    expect(voci.where((c) => !c.aperta).single.quantita, 2);
+    secondoAvvio.dispose();
+  });
+
+  test('segnaUso toglie una compressa', () {
+    final armadietto = container.read(armadiettoProvider.notifier);
+    armadietto.aggiungi(Confezione(
+        id: 'm', nomeLibero: 'Moment', scadenza: DateTime(2030, 1, 1),
+        unitaTotali: 12, unitaRimaste: 8));
+    armadietto.segnaUso('m');
+    expect(container.read(armadiettoProvider).single.unitaRimaste, 7);
+  });
 }

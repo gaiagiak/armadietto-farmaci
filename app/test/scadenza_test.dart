@@ -101,6 +101,8 @@ void main() {
         quantita: 2,
         dataApertura: DateTime(2026, 12, 1),
         giorniDopoApertura: 60,
+        unitaTotali: 20,
+        unitaRimaste: 14,
       );
       final copia = Confezione.fromJson(originale.toJson());
       expect(copia.toJson(), originale.toJson());
@@ -112,6 +114,15 @@ void main() {
       expect(chiusa.aperta, isFalse); // l'originale non cambia
       expect(aperta.aperta, isTrue);
       expect(aperta.scadenza, chiusa.scadenza);
+    });
+  
+      test('i dati salvati prima delle unità si leggono ancora', () {
+      // Una confezione salvata con la versione precedente dell'app
+      final vecchia = {'id': 'c_1', 'nomeLibero': 'Collirio', 'scadenza': '2027-01-01'};
+      final c = Confezione.fromJson(vecchia);
+      expect(c.unitaRimaste, isNull);
+      expect(c.contabile, isFalse);
+      expect(c.quantita, 1);
     });
   });
 }

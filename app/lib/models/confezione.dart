@@ -12,6 +12,8 @@ class Confezione {
   final DateTime? dataApertura;     // null = ancora chiusa
   final int? giorniDopoApertura;    // validità dopo l'apertura, es. 28
   final bool finita;                // consumata o buttata
+  final int? unitaTotali;           // compresse/bustine per scatola (null = non si contano)
+  final int? unitaRimaste;          // quante ne restano nella scatola in uso
 
   Confezione({
     required this.id,
@@ -22,6 +24,8 @@ class Confezione {
     this.dataApertura,
     this.giorniDopoApertura,
     this.finita = false,
+    this.unitaTotali,
+    this.unitaRimaste,
   }) : assert(farmaco != null || nomeLibero != null,
             'Serve un farmaco del catalogo oppure un nome libero');
 
@@ -33,17 +37,23 @@ class Confezione {
 
   bool get aperta => dataApertura != null;
 
+  /// Si contano le unità (compresse, bustine)?
+  bool get contabile => unitaRimaste != null;
+
   /// Copia con alcuni campi cambiati: gli oggetti sono immutabili,
   /// quindi per "modificare" una confezione se ne crea una nuova.
   Confezione copyWith({
+    String? id,
     DateTime? scadenza,
     int? quantita,
     DateTime? dataApertura,
     int? giorniDopoApertura,
     bool? finita,
+    int? unitaTotali,
+    int? unitaRimaste,
   }) =>
       Confezione(
-        id: id,
+        id: id ?? this.id,
         farmaco: farmaco,
         nomeLibero: nomeLibero,
         scadenza: scadenza ?? this.scadenza,
@@ -51,6 +61,8 @@ class Confezione {
         dataApertura: dataApertura ?? this.dataApertura,
         giorniDopoApertura: giorniDopoApertura ?? this.giorniDopoApertura,
         finita: finita ?? this.finita,
+        unitaTotali: unitaTotali ?? this.unitaTotali,
+        unitaRimaste: unitaRimaste ?? this.unitaRimaste,
       );
 
   /// Da mappa JSON (letta da Hive) a oggetto.
@@ -70,6 +82,8 @@ class Confezione {
             : DateTime.parse(json['dataApertura'] as String),
         giorniDopoApertura: json['giorniDopoApertura'] as int?,
         finita: json['finita'] as bool? ?? false,
+        unitaTotali: json['unitaTotali'] as int?,
+        unitaRimaste: json['unitaRimaste'] as int?,
       );
 
   /// Da oggetto a mappa JSON (per salvarlo in Hive).
@@ -83,6 +97,8 @@ class Confezione {
         'dataApertura': dataApertura == null ? null : _data(dataApertura!),
         'giorniDopoApertura': giorniDopoApertura,
         'finita': finita,
+        'unitaTotali': unitaTotali,
+        'unitaRimaste': unitaRimaste,
       };
 
   static String _data(DateTime d) => d.toIso8601String().substring(0, 10);
