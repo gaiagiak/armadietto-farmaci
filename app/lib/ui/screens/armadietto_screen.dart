@@ -67,15 +67,33 @@ class ArmadiettoScreen extends ConsumerWidget {
   }
 
 
-  /// TEMPORANEO: aggiunge una confezione finta, finché non c'è la schermata Aggiungi.
+  /// TEMPORANEO: aggiunge a turno tre tipi di confezione di prova
+  /// (sciroppo ×2, pomata scaduta, compresse), finché non c'è la schermata Aggiungi.
   void _aggiungiDiProva(WidgetRef ref) {
-    ref.read(armadiettoProvider.notifier).aggiungi(
-          Confezione(
-            id: Confezione.nuovoId(),
-            nomeLibero: 'Confezione di prova',
-            scadenza: DateTime.now().add(const Duration(days: 10)),
-          ),
-        );
+    final oggi = DateTime.now();
+    final quante = ref.read(armadiettoProvider).length;
+    final prova = switch (quante % 3) {
+      0 => Confezione(
+          id: Confezione.nuovoId(),
+          nomeLibero: 'Sciroppo di prova',
+          scadenza: oggi.add(const Duration(days: 200)),
+          quantita: 2,
+        ),
+      1 => Confezione(
+          id: Confezione.nuovoId(),
+          nomeLibero: 'Pomata scaduta',
+          scadenza: oggi.subtract(const Duration(days: 3)),
+        ),
+      _ => Confezione(
+          id: Confezione.nuovoId(),
+          nomeLibero: 'Compresse di prova',
+          scadenza: oggi.add(const Duration(days: 200)),
+          quantita: 2,
+          unitaTotali: 12,
+          unitaRimaste: 2,
+        ),
+    };
+    ref.read(armadiettoProvider.notifier).aggiungi(prova);
   }
 }
 
