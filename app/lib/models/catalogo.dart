@@ -38,3 +38,16 @@ class Catalogo {
     ];
   }
 }
+
+/// Prova a leggere quante unità ci sono in una scatola dalla descrizione AIFA,
+/// es. "500 mg compresse, 20 compresse" → 20. Null se non le trova
+/// (sciroppi, colliri, pomate...). L'utente può sempre correggere.
+int? unitaDallaDescrizione(String descrizione) {
+  final numeroUnita = RegExp(
+    r'(\d+)\s*(compress|capsul|bustin|cpr|caps)',
+    caseSensitive: false,
+  );
+  final trovati = numeroUnita.allMatches(descrizione);
+  if (trovati.isEmpty) return null;
+  return int.tryParse(trovati.last.group(1)!);
+}

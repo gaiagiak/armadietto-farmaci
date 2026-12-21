@@ -15,7 +15,8 @@ final router = GoRouter(
         // /aggiungi
         GoRoute(
           path: 'aggiungi',
-          builder: (context, state) => const AggiungiScreen(),
+                   builder: (context, state) =>
+              AggiungiScreen(aic: state.uri.queryParameters['aic']),
         ),
          GoRoute(
           path: 'cerca',

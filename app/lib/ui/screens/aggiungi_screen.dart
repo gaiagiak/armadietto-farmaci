@@ -2,17 +2,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/catalogo.dart';
 import '../../models/confezione.dart';
+import '../../models/farmaco.dart';
 import '../../models/operazioni.dart';
 import '../../state/armadietto_provider.dart';
+import '../../state/catalogo_provider.dart';
 import '../formati.dart';
 
-/// Il modulo di una confezione: vuoto per aggiungerne una nuova,
-/// già compilato per modificarne una esistente (se riceve un id).
+/// Il modulo di una confezione. Tre modi di partire:
+/// - vuoto (inserimento a mano);
+/// - con un aic: farmaco scelto dal catalogo, dati già compilati;
+/// - con un id: modifica di una confezione esistente.
 class AggiungiScreen extends ConsumerStatefulWidget {
-  final String? id; // null = nuova confezione
+  final String? id; // confezione da modificare
+  final String? aic; // farmaco scelto dal catalogo
 
-  const AggiungiScreen({super.key, this.id});
+  const AggiungiScreen({super.key, this.id, this.aic});
 
   @override
   ConsumerState<AggiungiScreen> createState() => _AggiungiScreenState();
@@ -24,28 +30,44 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
   final _unita = TextEditingController();
 
   Confezione? _originale; // la confezione da modificare (null = nuova)
+  Farmaco? _farmaco; // il farmaco del catalogo (null = inserito a mano)
   DateTime? _scadenza;
   bool _erroreScadenza = false;
   int _quantita = 1;
   bool _contabile = false;
 
-  /// Eseguito una volta, quando il modulo viene creato:
-  /// se c'è un id, riempie i campi con i dati della confezione.
   @override
   void initState() {
     super.initState();
     final id = widget.id;
-    if (id == null) return;
+    final aic = widget.aic;
 
-    final c = ref.read(armadiettoProvider).where((c) => c.id == id).firstOrNull;
-    if (c == null) return;
-    _originale = c;
-    _nome.text = c.nome;
-    _scadenza = c.scadenza;
-    _quantita = c.quantita;
-    _contabile = c.contabile;
-    final totali = c.unitaTotali;
-    if (totali != null) _unita.text = '$totali';
+    if (id != null) {
+      // Modifica: riempie i campi con la confezione esistente
+      final c =
+          ref.read(armadiettoProvider).where((c) => c.id == id).firstOrNull;
+      if (c == null) return;
+      _originale = c;
+      _farmaco = c.farmaco;
+      _nome.text = c.nome;
+      _scadenza = c.scadenza;
+      _quantita = c.quantita;
+      _contabile = c.contabile;
+      final totali = c.unitaTotali;
+      if (totali != null) _unita.text = '$totali';
+    } else if (aic != null) {
+      // Dal catalogo: cerca il farmaco con quel codice
+      final catalogo = ref.read(catalogoProvider).value;
+      final f = catalogo?.farmaci.where((f) => f.aic == aic).firstOrNull;
+      if (f == null) return; // catalogo non pronto o codice sconosciuto: a mano
+      _farmaco = f;
+      _nome.text = f.nome;
+      final unita = unitaDallaDescrizione(f.confezione);
+      if (unita != null) {
+        _contabile = true;
+        _unita.text = '$unita';
+      }
+    }
   }
 
   @override
@@ -82,11 +104,12 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
     final originale = _originale;
 
     if (originale == null) {
-      // Nuova confezione
+      final farmaco = _farmaco;
       armadietto.aggiungi(
         Confezione(
           id: Confezione.nuovoId(),
-          nomeLibero: _nome.text.trim(),
+          farmaco: farmaco,
+          nomeLibero: farmaco == null ? _nome.text.trim() : null,
           scadenza: scadenza,
           quantita: _quantita,
           unitaTotali: unita,
@@ -95,7 +118,6 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
       );
       context.go('/');
     } else {
-      // Modifica di una confezione esistente
       armadietto.aggiorna(
         applicaModifiche(
           originale,
@@ -111,7 +133,6 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Indirizzo di modifica con un id che non esiste
     if (widget.id != null && _originale == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('Modifica')),
@@ -122,7 +143,7 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
     }
 
     final modifica = _originale != null;
-    final daCatalogo = _originale?.farmaco != null;
+    final farmaco = _farmaco;
     final scadenza = _scadenza;
 
     return Scaffold(
@@ -134,19 +155,33 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            TextFormField(
-              controller: _nome,
-              enabled: !daCatalogo, // il nome del catalogo non si cambia
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Nome del farmaco',
-                hintText: 'Es. Tachipirina 500 mg',
+            // Se viene dal catalogo, i dati AIFA in una scheda
+            if (farmaco != null) ...[
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.medication_outlined),
+                  title: Text(farmaco.nome),
+                  subtitle: Text(
+                    '${farmaco.confezione}\n${farmaco.principioAttivo}',
+                  ),
+                  isThreeLine: true,
+                ),
               ),
-              validator: (testo) => (testo == null || testo.trim().isEmpty)
-                  ? 'Scrivi il nome del farmaco'
-                  : null,
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
+            ] else ...[
+              TextFormField(
+                controller: _nome,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: const InputDecoration(
+                  labelText: 'Nome del farmaco',
+                  hintText: 'Es. Tachipirina 500 mg',
+                ),
+                validator: (testo) => (testo == null || testo.trim().isEmpty)
+                    ? 'Scrivi il nome del farmaco'
+                    : null,
+              ),
+              const SizedBox(height: 16),
+            ],
             InkWell(
               onTap: _scegliScadenza,
               child: InputDecorator(

@@ -178,6 +178,21 @@ Per ogni scelta: cosa ho deciso, perché, e cosa ho scartato.
 - **La modifica è una sotto-rotta del Dettaglio:** la freccia indietro torna
   al Dettaglio.
 
+  ## Catalogo AIFA
+
+- **Scaricato con il pacchetto http da GitHub Pages**, una sola volta: poi è
+  salvato in Hive (box "catalogo") e l'app funziona anche offline.
+- **Salvato come testo intero sotto una chiave sola:** il catalogo si usa e si
+  aggiorna sempre tutto insieme; una chiave è più semplice di 8.508 voci.
+- **Prima si verifica, poi si salva:** se il download è rovinato, fromJson dà
+  errore e il catalogo vecchio resta intatto.
+- **AsyncNotifier:** lo stato è un AsyncValue (caricamento / errore / pronto);
+  la schermata lo mostra con .when, che obbliga a gestire tutti e tre i casi.
+  L'attesa si mostra con una rotellina senza bloccare l'app (async first).
+- **Permesso INTERNET nel manifest Android:** in debug è automatico, nella
+  versione finale va dichiarato (le app dichiarano i permessi in anticipo).
+- **Test:** con un repository finto verifico che la rete si usi una volta sola.
+
 ## Ambiente di sviluppo
 
 ### Telefono reale + Chrome, niente emulatore

@@ -90,4 +90,11 @@ void main() {
     expect(repository.scaricamenti, 1);
     secondo.dispose();
   });
+
+    test('unità lette dalla descrizione', () {
+    expect(unitaDallaDescrizione('500 mg compresse, 20 compresse'), 20);
+    expect(unitaDallaDescrizione('875 mg + 125 mg 12 compresse rivestite'), 12);
+    expect(unitaDallaDescrizione('250 mg granulato, 10 bustine'), 10);
+    expect(unitaDallaDescrizione('0,5 mg/ml collirio, 10 ml'), isNull);
+  });
 }
