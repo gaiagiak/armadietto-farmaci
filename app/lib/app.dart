@@ -17,6 +17,9 @@ class App extends StatelessWidget {
       darkTheme: temaScuro(),
       themeMode: ThemeMode.system,
       routerConfig: router, // la mappa delle pagine
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: const [Locale('it')],
+      locale: const Locale('it'),
     );
   }
 }

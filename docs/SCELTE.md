@@ -137,6 +137,21 @@ Per ogni scelta: cosa ho deciso, perché, e cosa ho scartato.
 - Per il passaggio alla scatola successiva ho scritto prima il test e poi il
   codice che lo fa passare (test-driven development).
 
+## Dettaglio
+
+- **Azioni diverse a seconda della confezione:** scaduta → solo avviso e
+  "Segna come smaltito" (un farmaco scaduto non si deve usare né aprire);
+  compresse/bustine → "Segna uso"; altre chiuse → "Segna come aperta"
+  (o "Apri una scatola" se sono più di una).
+- **All'apertura si chiedono i giorni di validità** con un dialogo: il valore
+  è scritto sul foglio illustrativo e cambia da farmaco a farmaco.
+- **Il dialogo è uno StatefulWidget:** il testo scritto è stato effimero
+  (appartiene solo al dialogo, non va salvato), quindi niente Riverpod.
+  Il TextEditingController viene liberato in dispose().
+- **Elimina chiede conferma**, perché non si può annullare.
+- **Date in italiano con funzioni nostre (formati.dart)** invece del pacchetto
+  intl: per due formati è più semplice e non serve configurare la lingua.
+
 ## Ambiente di sviluppo
 
 ### Telefono reale + Chrome, niente emulatore
