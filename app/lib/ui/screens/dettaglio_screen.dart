@@ -77,7 +77,10 @@ class _Menu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return PopupMenuButton<String>(
       onSelected: (scelta) async {
-        if (scelta != 'elimina') return;
+        if (scelta == 'modifica') {
+          context.go('/confezione/${confezione.id}/modifica');
+          return;
+        }
 
         // Chiede conferma: un'eliminazione non si annulla
         final conferma = await showDialog<bool>(
@@ -106,7 +109,6 @@ class _Menu extends ConsumerWidget {
       itemBuilder: (_) => const [
         PopupMenuItem(
           value: 'modifica',
-          enabled: false, // arriverà con la schermata Aggiungi
           child: Text('Modifica'),
         ),
         PopupMenuItem(value: 'elimina', child: Text('Elimina')),

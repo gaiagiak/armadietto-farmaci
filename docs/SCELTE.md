@@ -152,6 +152,21 @@ Per ogni scelta: cosa ho deciso, perché, e cosa ho scartato.
 - **Date in italiano con funzioni nostre (formati.dart)** invece del pacchetto
   intl: per due formati è più semplice e non serve configurare la lingua.
 
+  ## Aggiungi
+
+- **Modulo con Form e validator:** ogni campo dice se è valido (null = ok,
+  altrimenti il testo dell'errore); il Form li controlla tutti insieme.
+- **ConsumerStatefulWidget:** i campi del modulo sono stato effimero (State),
+  e serve Riverpod per salvare nell'armadietto.
+- **La scadenza si sceglie dal calendario** (showDatePicker), non si scrive:
+  niente date sbagliate o in formati diversi.
+- **App in italiano** con GlobalMaterialLocalizations.delegates (da material_ui):
+  calendario, pulsanti e suggerimenti di sistema in italiano.
+- **SnackBar con persist: false:** da Flutter 3.35 le SnackBar con un'azione
+  non si chiudono più da sole; l'ho reimpostato per l'"Annulla" dell'eliminazione.
+- **r e R:** il router è una variabile globale, quindi le sue modifiche si vedono
+  solo con il riavvio completo (R), non con l'hot reload (r).
+
 ## Ambiente di sviluppo
 
 ### Telefono reale + Chrome, niente emulatore

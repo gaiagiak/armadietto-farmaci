@@ -70,4 +70,44 @@ void main() {
       expect(descrizioneUnita(compresse(rimaste: 8)), '8 di 12 rimaste');
     });
   });
+
+  group('applicaModifiche', () {
+    final compresse = Confezione(
+      id: 'm', nomeLibero: 'Moment', scadenza: DateTime(2028, 1, 1),
+      unitaTotali: 20, unitaRimaste: 15,
+      dataApertura: DateTime(2026, 12, 1), giorniDopoApertura: 30,
+    );
+
+    test('non si conta più: le unità tornano null', () {
+      final dopo = applicaModifiche(compresse,
+          nome: 'Moment', scadenza: compresse.scadenza, quantita: 1);
+      expect(dopo.unitaTotali, isNull);
+      expect(dopo.contabile, isFalse);
+    });
+
+    test('totale ridotto: le rimaste non superano il nuovo totale', () {
+      final dopo = applicaModifiche(compresse,
+          nome: 'Moment', scadenza: compresse.scadenza, quantita: 1,
+          unitaTotali: 10);
+      expect(dopo.unitaRimaste, 10);
+    });
+
+    test('diventa contabile: la scatola in uso parte piena', () {
+      final sciroppo = Confezione(
+          id: 's', nomeLibero: 'Sciroppo', scadenza: DateTime(2028, 1, 1));
+      final dopo = applicaModifiche(sciroppo,
+          nome: 'Sciroppo', scadenza: sciroppo.scadenza, quantita: 1,
+          unitaTotali: 12);
+      expect(dopo.unitaRimaste, 12);
+    });
+
+    test('id e apertura si conservano', () {
+      final dopo = applicaModifiche(compresse,
+          nome: 'Moment Act', scadenza: DateTime(2029, 1, 1), quantita: 2,
+          unitaTotali: 20);
+      expect(dopo.id, 'm');
+      expect(dopo.dataApertura, DateTime(2026, 12, 1));
+      expect(dopo.nome, 'Moment Act');
+    });
+  });
 }

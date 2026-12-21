@@ -1,4 +1,5 @@
 import 'package:go_router/go_router.dart';
+
 import 'ui/screens/aggiungi_screen.dart';
 import 'ui/screens/armadietto_screen.dart';
 import 'ui/screens/dettaglio_screen.dart';
@@ -10,15 +11,24 @@ final router = GoRouter(
       path: '/',
       builder: (context, state) => const ArmadiettoScreen(),
       routes: [
-        // Sotto-pagina di "/": l'indirizzo completo è /confezione/<id>
+        // /aggiungi
         GoRoute(
           path: 'aggiungi',
           builder: (context, state) => const AggiungiScreen(),
-        ),        
+        ),
+        // /confezione/<id>
         GoRoute(
           path: 'confezione/:id',
           builder: (context, state) =>
               DettaglioScreen(id: state.pathParameters['id']!),
+          routes: [
+            // /confezione/<id>/modifica
+            GoRoute(
+              path: 'modifica',
+              builder: (context, state) =>
+                  AggiungiScreen(id: state.pathParameters['id']!),
+            ),
+          ],
         ),
       ],
     ),

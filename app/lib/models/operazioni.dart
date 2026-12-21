@@ -1,4 +1,5 @@
 import 'confezione.dart';
+import 'dart:math' show min;
 
 /// Operazioni sulle confezioni. Sono funzioni "pure": ricevono una confezione
 /// e ne restituiscono una nuova, senza salvare niente.
@@ -49,4 +50,34 @@ Confezione usaUnita(Confezione c, {int quante = 1}) {
 String descrizioneUnita(Confezione c) {
   if (c.unitaTotali == null || c.unitaRimaste == null) return '';
   return '${c.unitaRimaste} di ${c.unitaTotali} rimaste';
+}
+
+/// Applica le modifiche fatte nel modulo, conservando il resto
+/// (apertura, stato "finita", id). Non usa copyWith perché copyWith non può
+/// rimettere un campo a null (es. una confezione che "non si conta più").
+Confezione applicaModifiche(
+  Confezione c, {
+  required String nome,
+  required DateTime scadenza,
+  required int quantita,
+  int? unitaTotali,
+}) {
+  // Le rimaste: se si contava già restano, ma non oltre il nuovo totale;
+  // se prima non si contava, la scatola in uso è considerata piena.
+  final rimaste = unitaTotali == null
+      ? null
+      : min(c.unitaRimaste ?? unitaTotali, unitaTotali);
+
+  return Confezione(
+    id: c.id,
+    farmaco: c.farmaco,
+    nomeLibero: c.farmaco == null ? nome : c.nomeLibero,
+    scadenza: scadenza,
+    quantita: quantita,
+    dataApertura: c.dataApertura,
+    giorniDopoApertura: c.giorniDopoApertura,
+    finita: c.finita,
+    unitaTotali: unitaTotali,
+    unitaRimaste: rimaste,
+  );
 }

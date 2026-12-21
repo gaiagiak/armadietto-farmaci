@@ -3,28 +3,50 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/confezione.dart';
+import '../../models/operazioni.dart';
 import '../../state/armadietto_provider.dart';
 import '../formati.dart';
 
-/// Il modulo per aggiungere a mano una confezione all'armadietto.
-/// È un ConsumerStatefulWidget: ha uno stato suo (i campi del modulo,
-/// stato effimero) e usa anche Riverpod (per salvare nell'armadietto).
+/// Il modulo di una confezione: vuoto per aggiungerne una nuova,
+/// già compilato per modificarne una esistente (se riceve un id).
 class AggiungiScreen extends ConsumerStatefulWidget {
-  const AggiungiScreen({super.key});
+  final String? id; // null = nuova confezione
+
+  const AggiungiScreen({super.key, this.id});
 
   @override
   ConsumerState<AggiungiScreen> createState() => _AggiungiScreenState();
 }
 
 class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
-  final _formKey = GlobalKey<FormState>(); // per validare tutti i campi insieme
+  final _formKey = GlobalKey<FormState>();
   final _nome = TextEditingController();
   final _unita = TextEditingController();
 
-  DateTime? _scadenza; // null finché l'utente non la sceglie
+  Confezione? _originale; // la confezione da modificare (null = nuova)
+  DateTime? _scadenza;
   bool _erroreScadenza = false;
   int _quantita = 1;
   bool _contabile = false;
+
+  /// Eseguito una volta, quando il modulo viene creato:
+  /// se c'è un id, riempie i campi con i dati della confezione.
+  @override
+  void initState() {
+    super.initState();
+    final id = widget.id;
+    if (id == null) return;
+
+    final c = ref.read(armadiettoProvider).where((c) => c.id == id).firstOrNull;
+    if (c == null) return;
+    _originale = c;
+    _nome.text = c.nome;
+    _scadenza = c.scadenza;
+    _quantita = c.quantita;
+    _contabile = c.contabile;
+    final totali = c.unitaTotali;
+    if (totali != null) _unita.text = '$totali';
+  }
 
   @override
   void dispose() {
@@ -33,7 +55,6 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
     super.dispose();
   }
 
-  /// Apre il calendario e, se l'utente sceglie una data, la salva nello stato.
   Future<void> _scegliScadenza() async {
     final oggi = DateTime.now();
     final scelta = await showDatePicker(
@@ -43,48 +64,79 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
       lastDate: DateTime(oggi.year + 15),
       helpText: 'Scadenza sulla scatola',
     );
-    if (scelta == null) return; // annullato
+    if (scelta == null) return;
     setState(() {
       _scadenza = scelta;
       _erroreScadenza = false;
     });
   }
 
-  /// Controlla i campi e, se è tutto a posto, aggiunge la confezione.
   void _salva() {
-    final scadenza = _scadenza; // locale: type promotion
+    final scadenza = _scadenza;
     final campiValidi = _formKey.currentState!.validate();
     setState(() => _erroreScadenza = scadenza == null);
     if (!campiValidi || scadenza == null) return;
 
     final unita = _contabile ? int.parse(_unita.text) : null;
-    ref.read(armadiettoProvider.notifier).aggiungi(
-          Confezione(
-            id: Confezione.nuovoId(),
-            nomeLibero: _nome.text.trim(),
-            scadenza: scadenza,
-            quantita: _quantita,
-            unitaTotali: unita,
-            unitaRimaste: unita, // all'inizio la scatola è piena
-          ),
-        );
-    context.go('/');
+    final armadietto = ref.read(armadiettoProvider.notifier);
+    final originale = _originale;
+
+    if (originale == null) {
+      // Nuova confezione
+      armadietto.aggiungi(
+        Confezione(
+          id: Confezione.nuovoId(),
+          nomeLibero: _nome.text.trim(),
+          scadenza: scadenza,
+          quantita: _quantita,
+          unitaTotali: unita,
+          unitaRimaste: unita,
+        ),
+      );
+      context.go('/');
+    } else {
+      // Modifica di una confezione esistente
+      armadietto.aggiorna(
+        applicaModifiche(
+          originale,
+          nome: _nome.text.trim(),
+          scadenza: scadenza,
+          quantita: _quantita,
+          unitaTotali: unita,
+        ),
+      );
+      context.go('/confezione/${originale.id}');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    // Indirizzo di modifica con un id che non esiste
+    if (widget.id != null && _originale == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Modifica')),
+        body: const Center(
+          child: Text('Questa confezione non è nell\'armadietto.'),
+        ),
+      );
+    }
+
+    final modifica = _originale != null;
+    final daCatalogo = _originale?.farmaco != null;
     final scadenza = _scadenza;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Aggiungi all\'armadietto')),
+      appBar: AppBar(
+        title: Text(modifica ? 'Modifica confezione' : 'Aggiungi all\'armadietto'),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            // Nome
             TextFormField(
               controller: _nome,
+              enabled: !daCatalogo, // il nome del catalogo non si cambia
               textCapitalization: TextCapitalization.sentences,
               decoration: const InputDecoration(
                 labelText: 'Nome del farmaco',
@@ -95,8 +147,6 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
                   : null,
             ),
             const SizedBox(height: 16),
-
-            // Scadenza: si tocca e si apre il calendario
             InkWell(
               onTap: _scegliScadenza,
               child: InputDecorator(
@@ -112,8 +162,6 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
               ),
             ),
             const SizedBox(height: 16),
-
-            // Quantità: pulsanti − e +
             Row(
               children: [
                 const Expanded(child: Text('Confezioni uguali')),
@@ -137,8 +185,6 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
               ],
             ),
             const SizedBox(height: 8),
-
-            // Si contano? Se sì, compare il campo delle unità
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Si contano (compresse, bustine…)'),
@@ -162,11 +208,10 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
                 },
               ),
             const SizedBox(height: 24),
-
             FilledButton.icon(
               onPressed: _salva,
-              icon: const Icon(Icons.add),
-              label: const Text('Aggiungi all\'armadietto'),
+              icon: Icon(modifica ? Icons.check : Icons.add),
+              label: Text(modifica ? 'Salva modifiche' : 'Aggiungi all\'armadietto'),
             ),
           ],
         ),
