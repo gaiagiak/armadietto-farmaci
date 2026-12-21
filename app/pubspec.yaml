@@ -39,6 +39,7 @@ dependencies:
   hive_ce: ^2.25.0
   hive_ce_flutter: ^2.6.2
   go_router: ^18.2.1
+  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:

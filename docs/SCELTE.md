@@ -166,6 +166,17 @@ Per ogni scelta: cosa ho deciso, perché, e cosa ho scartato.
   non si chiudono più da sole; l'ho reimpostato per l'"Annulla" dell'eliminazione.
 - **r e R:** il router è una variabile globale, quindi le sue modifiche si vedono
   solo con il riavvio completo (R), non con l'hot reload (r).
+  - **Lo stesso modulo per aggiungere e modificare:** con un id (rotta
+  /confezione/:id/modifica) parte già compilato e salva con aggiorna;
+  senza id parte vuoto e salva con aggiungi. Un solo modulo da mantenere.
+- **I campi si riempiono in initState**, che viene eseguito una volta sola:
+  in build si riscriverebbero a ogni setState. Si usa ref.read (non watch):
+  i dati servono una volta, all'apertura.
+- **applicaModifiche invece di copyWith:** copyWith non può rimettere un campo
+  a null (null significa già "lascia com'è"), quindi non permetterebbe di
+  togliere le unità a una confezione che non si conta più.
+- **La modifica è una sotto-rotta del Dettaglio:** la freccia indietro torna
+  al Dettaglio.
 
 ## Ambiente di sviluppo
 

@@ -13,6 +13,7 @@ Future<void> main() async {
 
   await Hive.initFlutter();
   await Hive.openBox(boxArmadietto);
+  await Hive.openBox(boxCatalogo);
   await Hive.openBox(boxImpostazioni);
 
   runApp(const ProviderScope(child: App()));

@@ -20,7 +20,16 @@ class ArmadiettoScreen extends ConsumerWidget {
     final giorniPreavviso = ref.watch(giorniPreavvisoProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Armadietto')),
+      appBar: AppBar(
+        title: const Text('Armadietto'),
+        actions: [
+          IconButton(
+            tooltip: 'Cerca un farmaco',
+            icon: const Icon(Icons.search),
+            onPressed: () => context.go('/cerca'),
+          ),
+        ],
+        ),
       body: confezioni.isEmpty
           ? const Center(child: Text('Il tuo armadietto è vuoto'))
           : ListView.separated(
