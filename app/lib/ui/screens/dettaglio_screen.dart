@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../models/confezione.dart';
 import '../../models/operazioni.dart';
@@ -57,8 +58,9 @@ class DettaglioScreen extends ConsumerWidget {
             _SchedaScadenza(
               confezione: confezione,
               giorniPreavviso: giorniPreavviso,
-            ),
-            _SchedaInformazioni(confezione: confezione),
+            ),            _SchedaInformazioni(confezione: confezione),
+            if (confezione.farmaco != null)
+              _PulsanteFoglio(indirizzo: confezione.farmaco!.foglioIllustrativo),
             _Azioni(confezione: confezione),
           ],
         ),
@@ -402,5 +404,32 @@ class _Info extends StatelessWidget {
         leading: Icon(icona),
         title: Text(valore),
         subtitle: Text(etichetta),
+      );
+
+}
+
+
+/// Apre il foglio illustrativo AIFA (un PDF) nel browser o nel lettore di PDF.
+class _PulsanteFoglio extends StatelessWidget {
+  final String indirizzo;
+
+  const _PulsanteFoglio({required this.indirizzo});
+
+  Future<void> _apri(BuildContext context) async {
+    final aperto = await launchUrl(
+      Uri.parse(indirizzo),
+      mode: LaunchMode.externalApplication, // fuori dall'app: browser o lettore PDF
+    );
+    if (aperto || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Non riesco ad aprire il foglio illustrativo')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+        onPressed: () => _apri(context),
+        icon: const Icon(Icons.download_outlined),
+        label: const Text('Scarica il foglio illustrativo (PDF)'),
       );
 }

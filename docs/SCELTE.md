@@ -193,6 +193,36 @@ Per ogni scelta: cosa ho deciso, perché, e cosa ho scartato.
   versione finale va dichiarato (le app dichiarano i permessi in anticipo).
 - **Test:** con un repository finto verifico che la rete si usi una volta sola.
 
+## Foglio illustrativo
+
+- **Pulsante nel Dettaglio con url_launcher** (pacchetto ufficiale, funziona su
+  web e Android). Compare solo per i farmaci del catalogo: quelli inseriti a mano
+  non hanno foglio illustrativo.
+- **Il PDF viene scaricato, non mostrato:** il sito AIFA lo invia come allegato
+  (intestazione Content-Disposition), quindi il browser lo scarica. Ho scartato
+  un visualizzatore esterno (manderebbe a terzi i farmaci consultati: privacy) e
+  un lettore PDF nell'app (pesante, e sul web bloccato dal CORS del sito AIFA).
+  Ho reso chiara l'etichetta: "Scarica il foglio illustrativo (PDF)".
+- **Manifest Android:** da Android 11 l'app deve dichiarare con quali app vuole
+  interagire (blocco queries, link https). I permessi si dichiarano in anticipo.
+- **context.mounted dopo l'await**, prima di mostrare la SnackBar di errore.
+
+## Confezione già aperta (nel modulo)
+
+- **Serve per le confezioni aperte in passato**, ad esempio quando si inserisce
+  per la prima volta ciò che si ha in casa. "Segna come aperta" nel Dettaglio
+  userebbe la data di oggi e sbaglierebbe la scadenza effettiva.
+- **Solo per confezioni nuove e non contabili:** per compresse e bustine conta
+  l'uso, non l'apertura.
+- **La data di apertura non può essere nel futuro** (lastDate del calendario):
+  l'errore è impossibile in partenza, senza validator.
+- **Il salvataggio riusa segnaAperta** dopo aggiungi (scritto da me): anche una
+  confezione multipla inserita come già aperta si divide da sola (apriScatola),
+  senza duplicare la logica.
+- **Controllo !_contabile nel salvataggio:** se si accende "già aperta" e poi
+  "si contano", l'interruttore sparisce ma _giaAperta resta true. Lo stato può
+  restare "sporco" anche quando un campo non è più visibile.
+
 ## Ambiente di sviluppo
 
 ### Telefono reale + Chrome, niente emulatore

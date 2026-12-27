@@ -35,6 +35,9 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
   bool _erroreScadenza = false;
   int _quantita = 1;
   bool _contabile = false;
+  bool _giaAperta = false;
+  DateTime _dataApertura = DateTime.now(); // di partenza: oggi
+  final _giorniValidita = TextEditingController(text: '28');
 
   @override
   void initState() {
@@ -44,8 +47,10 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
 
     if (id != null) {
       // Modifica: riempie i campi con la confezione esistente
-      final c =
-          ref.read(armadiettoProvider).where((c) => c.id == id).firstOrNull;
+      final c = ref
+          .read(armadiettoProvider)
+          .where((c) => c.id == id)
+          .firstOrNull;
       if (c == null) return;
       _originale = c;
       _farmaco = c.farmaco;
@@ -74,6 +79,7 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
   void dispose() {
     _nome.dispose();
     _unita.dispose();
+    _giorniValidita.dispose();
     super.dispose();
   }
 
@@ -93,6 +99,19 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
     });
   }
 
+  Future<void> _scegliApertura() async {
+    final oggi = DateTime.now();
+    final scelta = await showDatePicker(
+      context: context,
+      initialDate: _dataApertura,
+      firstDate: DateTime(oggi.year - 3),
+      lastDate: oggi, // non si può aprire una confezione nel futuro
+      helpText: 'Quando l\'hai aperta?',
+    );
+    if (scelta == null) return;
+    setState(() => _dataApertura = scelta);
+  }
+
   void _salva() {
     final scadenza = _scadenza;
     final campiValidi = _formKey.currentState!.validate();
@@ -105,17 +124,24 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
 
     if (originale == null) {
       final farmaco = _farmaco;
-      armadietto.aggiungi(
-        Confezione(
-          id: Confezione.nuovoId(),
-          farmaco: farmaco,
-          nomeLibero: farmaco == null ? _nome.text.trim() : null,
-          scadenza: scadenza,
-          quantita: _quantita,
-          unitaTotali: unita,
-          unitaRimaste: unita,
-        ),
+      final nuova = Confezione(
+        id: Confezione.nuovoId(),
+        farmaco: farmaco,
+        nomeLibero: farmaco == null ? _nome.text.trim() : null,
+        scadenza: scadenza,
+        quantita: _quantita,
+        unitaTotali: unita,
+        unitaRimaste: unita,
       );
+      armadietto.aggiungi(nuova);
+
+      if (_giaAperta && !_contabile) {
+        armadietto.segnaAperta(
+          nuova.id,
+          data: _dataApertura,
+          giorni: int.parse(_giorniValidita.text),
+        );
+      }
       context.go('/');
     } else {
       armadietto.aggiorna(
@@ -148,7 +174,9 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(modifica ? 'Modifica confezione' : 'Aggiungi all\'armadietto'),
+        title: Text(
+          modifica ? 'Modifica confezione' : 'Aggiungi all\'armadietto',
+        ),
       ),
       body: Form(
         key: _formKey,
@@ -188,11 +216,14 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
                 decoration: InputDecoration(
                   labelText: 'Scadenza sulla scatola',
                   prefixIcon: const Icon(Icons.event_outlined),
-                  errorText:
-                      _erroreScadenza ? 'Scegli la data di scadenza' : null,
+                  errorText: _erroreScadenza
+                      ? 'Scegli la data di scadenza'
+                      : null,
                 ),
                 child: Text(
-                  scadenza == null ? 'Tocca per scegliere' : dataBreve(scadenza),
+                  scadenza == null
+                      ? 'Tocca per scegliere'
+                      : dataBreve(scadenza),
                 ),
               ),
             ),
@@ -201,8 +232,9 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
               children: [
                 const Expanded(child: Text('Confezioni uguali')),
                 IconButton.outlined(
-                  onPressed:
-                      _quantita > 1 ? () => setState(() => _quantita--) : null,
+                  onPressed: _quantita > 1
+                      ? () => setState(() => _quantita--)
+                      : null,
                   icon: const Icon(Icons.remove),
                 ),
                 Padding(
@@ -213,8 +245,9 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
                   ),
                 ),
                 IconButton.filled(
-                  onPressed:
-                      _quantita < 99 ? () => setState(() => _quantita++) : null,
+                  onPressed: _quantita < 99
+                      ? () => setState(() => _quantita++)
+                      : null,
                   icon: const Icon(Icons.add),
                 ),
               ],
@@ -242,11 +275,51 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
                       : null;
                 },
               ),
+            // Già aperta: solo per una confezione nuova che non si conta
+            if (!modifica && !_contabile) ...[
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('La confezione è già aperta'),
+                subtitle: const Text('Potrai segnarlo anche dopo'),
+                value: _giaAperta,
+                onChanged: (valore) => setState(() => _giaAperta = valore),
+              ),
+              if (_giaAperta) ...[
+                InkWell(
+                  onTap: _scegliApertura,
+                  child: InputDecorator(
+                    decoration: const InputDecoration(
+                      labelText: 'Aperta il',
+                      prefixIcon: Icon(Icons.lock_open),
+                    ),
+                    child: Text(dataBreve(_dataApertura)),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _giorniValidita,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Validità dopo l\'apertura',
+                    suffixText: 'giorni',
+                    helperText: 'La trovi sul foglio illustrativo',
+                  ),
+                  validator: (testo) {
+                    final numero = int.tryParse(testo ?? '');
+                    return (numero == null || numero <= 0)
+                        ? 'Scrivi un numero maggiore di 0'
+                        : null;
+                  },
+                ),
+              ],
+            ],
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: _salva,
               icon: Icon(modifica ? Icons.check : Icons.add),
-              label: Text(modifica ? 'Salva modifiche' : 'Aggiungi all\'armadietto'),
+              label: Text(
+                modifica ? 'Salva modifiche' : 'Aggiungi all\'armadietto',
+              ),
             ),
           ],
         ),
