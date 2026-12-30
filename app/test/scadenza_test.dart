@@ -125,4 +125,20 @@ void main() {
       expect(c.quantita, 1);
     });
   });
+
+    test('contaPerStato conta le confezioni in ogni stato', () {
+    final conteggi = contaPerStato(
+      [
+        conf(scadenza: DateTime(2026, 11, 30)), // scaduta
+        conf(scadenza: DateTime(2026, 12, 20)), // in scadenza
+        conf(scadenza: DateTime(2027, 6, 30)), // a posto
+        conf(scadenza: DateTime(2027, 8, 31)), // a posto
+      ],
+      giorniPreavviso: 30,
+      oggi: oggi,
+    );
+    expect(conteggi[StatoScadenza.scaduto], 1);
+    expect(conteggi[StatoScadenza.inScadenza], 1);
+    expect(conteggi[StatoScadenza.ok], 2);
+  });
 }

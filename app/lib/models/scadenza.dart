@@ -53,3 +53,17 @@ String descrizioneScadenza(int giorni) {
   if (giorni == 1) return 'Scade domani';
   return 'Scade tra $giorni giorni';
 }
+
+/// Quante confezioni ci sono in ogni stato (per i contatori dell'elenco).
+Map<StatoScadenza, int> contaPerStato(
+  Iterable<Confezione> confezioni, {
+  required int giorniPreavviso,
+  DateTime? oggi,
+}) {
+  final conteggi = {for (final stato in StatoScadenza.values) stato: 0};
+  for (final c in confezioni) {
+    final stato = statoScadenza(c, oggi: oggi, giorniPreavviso: giorniPreavviso);
+    conteggi[stato] = conteggi[stato]! + 1;
+  }
+  return conteggi;
+}

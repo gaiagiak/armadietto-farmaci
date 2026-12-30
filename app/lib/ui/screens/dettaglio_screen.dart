@@ -58,10 +58,10 @@ class DettaglioScreen extends ConsumerWidget {
             _SchedaScadenza(
               confezione: confezione,
               giorniPreavviso: giorniPreavviso,
-            ),            _SchedaInformazioni(confezione: confezione),
-            if (confezione.farmaco != null)
-              _PulsanteFoglio(indirizzo: confezione.farmaco!.foglioIllustrativo),
+            ),
+            _SchedaInformazioni(confezione: confezione),
             _Azioni(confezione: confezione),
+            if (confezione.farmaco != null) const _NotaFoglio(),
           ],
         ),
       ),
@@ -151,6 +151,8 @@ class _Azioni extends ConsumerWidget {
                       style: TextStyle(color: colori.onErrorContainer),
                     ),
                   ),
+                  if (confezione.farmaco != null)
+                    _PulsanteFoglio(indirizzo: confezione.farmaco!.foglioIllustrativo),
                 ],
               ),
             ),
@@ -210,6 +212,8 @@ class _Azioni extends ConsumerWidget {
           icon: const Icon(Icons.check),
           label: const Text('Segna come finita'),
         ),
+        if (confezione.farmaco != null)
+          _PulsanteFoglio(indirizzo: confezione.farmaco!.foglioIllustrativo),
       ],
     );
   }
@@ -432,4 +436,30 @@ class _PulsanteFoglio extends StatelessWidget {
         icon: const Icon(Icons.download_outlined),
         label: const Text('Scarica il foglio illustrativo (PDF)'),
       );
+}
+
+/// Nota informativa sul foglio illustrativo, sotto i pulsanti.
+class _NotaFoglio extends StatelessWidget {
+  const _NotaFoglio();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final colore = tema.colorScheme.onSurfaceVariant;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        Icon(Icons.info_outline, size: 18, color: colore),
+        Expanded(
+          child: Text(
+            'Il foglio illustrativo viene dal sito AIFA: per alcuni farmaci '
+            'potrebbe non essere disponibile. In quel caso fai riferimento '
+            'al foglio nella confezione.',
+            style: tema.textTheme.bodySmall?.copyWith(color: colore),
+          ),
+        ),
+      ],
+    );
+  }
 }

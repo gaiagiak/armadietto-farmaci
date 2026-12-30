@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/confezione.dart';
+import '../../models/operazioni.dart';
+import '../../models/scadenza.dart';
+import '../tema.dart';
 import 'etichetta_scadenza.dart';
 
-/// Una riga dell'elenco dell'armadietto.
-/// Stateless: riceve i dati dal genitore (come @Input) e avvisa
-/// il genitore quando viene toccata con onTap (come @Output).
+/// Una riga dell'elenco, come card: icona colorata, nome, descrizione,
+/// bollino della scadenza e, se aperta, il lucchetto.
 class RigaConfezione extends StatelessWidget {
   final Confezione confezione;
   final int giorniPreavviso;
@@ -20,48 +22,69 @@ class RigaConfezione extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final testi = Theme.of(context).textTheme;
-    final descrizione = confezione.farmaco?.confezione ?? 'Inserito a mano';
+    final tema = Theme.of(context);
+    final stato = statoScadenza(confezione, giorniPreavviso: giorniPreavviso);
+    final colori = coloriScadenza(stato, tema.brightness);
+    final unita = descrizioneUnita(confezione);
+    final descrizione = [
+      confezione.farmaco?.confezione ?? 'Inserito a mano',
+      if (unita.isNotEmpty) unita,
+    ].join(' · ');
 
-    return InkWell(
-      onTap: onTap, // l'effetto "onda" al tocco e la chiamata al genitore
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          spacing: 8, // spazio tra i testi e il lucchetto
-          children: [
-            // Colonna con nome, descrizione ed etichetta: prende tutto lo spazio libero
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 6, // stesso spazio tra nome, descrizione ed etichetta
-                children: [
-                  Text(
-                    confezione.quantita > 1
-                        ? '${confezione.nome} ×${confezione.quantita}'
-                        : confezione.nome,
-                    style: testi.titleMedium,
-                  ),
-                  Text(
-                    descrizione,
-                    style: testi.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis, // "…" se il testo è troppo lungo
-                  ),
-                  EtichettaScadenza(
-                    confezione: confezione,
-                    giorniPreavviso: giorniPreavviso,
-                  ),
-                ],
+    return Card(
+      clipBehavior: Clip.antiAlias, // l'"onda" del tocco resta dentro gli angoli
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            spacing: 12,
+            children: [
+              // Il riquadro con l'icona, del colore dello stato
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colori.sfondo,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(iconaForma(confezione), color: colori.testo),
               ),
-            ),
-            // A destra: un lucchetto aperto se la confezione è stata aperta
-            if (confezione.aperta)
-              const Tooltip(
-                message: 'Confezione aperta',
-                child: Icon(Icons.lock_open),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 4,
+                  children: [
+                    Text(
+                      confezione.quantita > 1
+                          ? '${confezione.nome} ×${confezione.quantita}'
+                          : confezione.nome,
+                      style: tema.textTheme.titleMedium,
+                    ),
+                    Text(
+                      descrizione,
+                      style: tema.textTheme.bodySmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    EtichettaScadenza(
+                      confezione: confezione,
+                      giorniPreavviso: giorniPreavviso,
+                    ),
+                  ],
+                ),
               ),
-          ],
+              if (confezione.aperta)
+                Tooltip(
+                  message: 'Confezione aperta',
+                  child: Icon(
+                    Icons.lock_open,
+                    size: 18,
+                    color: tema.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
