@@ -105,20 +105,23 @@ IconData iconaScadenza(StatoScadenza stato) {
 }
 
 /// Un'icona che richiama la forma del farmaco, come nella bozza.
-IconData iconaForma(Confezione c) {
-  final forma = (c.farmaco?.forma ?? '').toLowerCase();
-  if (forma.contains('collir') || forma.contains('gocce')) {
+IconData iconaForma(Confezione c) => iconaPerForma(c.farmaco?.forma ?? '');
+
+/// La stessa icona, partendo dal testo della forma (es. "Collirio, soluzione").
+IconData iconaPerForma(String forma) {
+  final f = forma.toLowerCase();
+  if (f.contains('collir') || f.contains('gocce')) {
     return Icons.water_drop_outlined;
   }
-  if (forma.contains('sciroppo') ||
-      forma.contains('sospensione') ||
-      forma.contains('soluzione')) {
+  if (f.contains('sciroppo') ||
+      f.contains('sospensione') ||
+      f.contains('soluzione')) {
     return Icons.local_drink_outlined;
   }
-  if (forma.contains('crema') ||
-      forma.contains('gel') ||
-      forma.contains('pomata') ||
-      forma.contains('unguento')) {
+  if (f.contains('crema') ||
+      f.contains('gel') ||
+      f.contains('pomata') ||
+      f.contains('unguento')) {
     return Icons.sanitizer_outlined;
   }
   return Icons.medication_outlined; // compresse, bustine, inseriti a mano

@@ -70,6 +70,12 @@ void main() {
     test('con meno di 2 lettere non cerca', () {
       expect(catalogo.cerca('t'), isEmpty);
     });
+
+    test('più parole: nome e dosaggio, in qualsiasi ordine', () {
+      expect(catalogo.cerca('tachipirina 500').single.nome, 'TACHIPIRINA');
+      expect(catalogo.cerca('500 tachipirina').single.nome, 'TACHIPIRINA');
+      expect(catalogo.cerca('tachipirina 1000'), isEmpty);
+    });
   });
 
     test('la prima volta scarica, poi usa il catalogo salvato', () async {
@@ -97,4 +103,6 @@ void main() {
     expect(unitaDallaDescrizione('250 mg granulato, 10 bustine'), 10);
     expect(unitaDallaDescrizione('0,5 mg/ml collirio, 10 ml'), isNull);
   });
+
+  
 }

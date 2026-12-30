@@ -25,15 +25,23 @@ class Catalogo {
         ],
       );
 
-  /// Cerca per nome commerciale o principio attivo,
-  /// senza distinguere maiuscole e minuscole. Servono almeno 2 lettere.
+  /// Cerca i farmaci in cui compaiono TUTTE le parole scritte, in qualsiasi
+  /// ordine, nel nome, nel principio attivo o nella descrizione della
+  /// confezione (es. "tachipirina 500"). Servono almeno 2 lettere.
   List<Farmaco> cerca(String testo) {
-    final cercato = testo.trim().toLowerCase();
-    if (cercato.length < 2) return const [];
+    if (testo.trim().length < 2) return const [];
+    final parole = testo
+        .toLowerCase()
+        .split(' ')
+        .where((parola) => parola.isNotEmpty)
+        .toList();
+
     return [
       for (final f in farmaci)
-        if (f.nome.toLowerCase().contains(cercato) ||
-            f.principioAttivo.toLowerCase().contains(cercato))
+        if (parole.every((parola) =>
+            '${f.nome} ${f.principioAttivo} ${f.confezione}'
+                .toLowerCase()
+                .contains(parola)))
           f,
     ];
   }

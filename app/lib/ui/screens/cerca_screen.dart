@@ -6,6 +6,7 @@ import '../../models/farmaco.dart';
 import '../../models/catalogo.dart';
 import '../../state/catalogo_provider.dart';
 import '../formati.dart';
+import '../tema.dart';
 
 /// La ricerca nel catalogo AIFA: si scrive, i risultati si aggiornano,
 /// e toccando un farmaco si apre il modulo Aggiungi già compilato.
@@ -129,16 +130,73 @@ class _CercaScreenState extends ConsumerState<CercaScreen> {
     }
     // .builder costruisce solo le righe visibili: va bene anche con migliaia
     return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       itemCount: risultati.length,
-      itemBuilder: (context, i) {
-        final farmaco = risultati[i];
-        return ListTile(
-          title: Text(farmaco.nome),
-          subtitle: Text(farmaco.confezione),
-          trailing: const Icon(Icons.add_circle_outline),
-          onTap: () => context.go('/aggiungi?aic=${farmaco.aic}'),
-        );
-      },
+      itemBuilder: (context, i) => Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: _RigaFarmaco(farmaco: risultati[i]),
+      ),
+    );
+  }
+}
+
+/// Un risultato della ricerca, con lo stesso aspetto delle card della home.
+class _RigaFarmaco extends StatelessWidget {
+  final Farmaco farmaco;
+
+  const _RigaFarmaco({required this.farmaco});
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final colori = tema.colorScheme;
+
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.go('/aggiungi?aic=${farmaco.aic}'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            spacing: 12,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: colori.primaryContainer,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  iconaPerForma(farmaco.forma),
+                  color: colori.onPrimaryContainer,
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 2,
+                  children: [
+                    Text(farmaco.nome, style: tema.textTheme.titleMedium),
+                    Text(
+                      farmaco.confezione,
+                      style: tema.textTheme.bodySmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      farmaco.principioAttivo,
+                      style: tema.textTheme.labelSmall
+                          ?.copyWith(color: colori.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.add_circle, color: colori.primary),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
