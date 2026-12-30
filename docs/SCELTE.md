@@ -223,6 +223,22 @@ Per ogni scelta: cosa ho deciso, perché, e cosa ho scartato.
   "si contano", l'interruttore sparisce ma _giaAperta resta true. Lo stato può
   restare "sporco" anche quando un campo non è più visibile.
 
+  ## Impostazioni
+
+- **Tema chiaro/scuro/sistema salvato in Hive** con lo stesso schema dei giorni
+  di preavviso (repository → Notifier → test). Si salva il nome dell'enum
+  (ThemeMode.name); rileggendo, se il valore non è valido si usa "sistema".
+- **App è un ConsumerWidget che osserva il tema:** cambiandolo, l'intera app si
+  ricostruisce con i nuovi colori (UI = f(stato)).
+- **Slider per i giorni di preavviso** (la "trackbar" della teoria), da 7 a 90,
+  con valori discreti; i bollini dell'elenco si aggiornano subito.
+- **SegmentedButton per il tema**, come nella bozza.
+- **aggiorna() del catalogo con try/catch:** se l'aggiornamento fallisce (senza
+  rete) resta il catalogo di prima, invece di finire in errore. Restituisce un
+  bool, così la schermata mostra "aggiornato" o "non riuscito".
+- **"Aggiornamento in corso" è stato effimero** della sola scheda
+  (ConsumerStatefulWidget); dopo l'await si controlla mounted.
+
 ## Ambiente di sviluppo
 
 ### Telefono reale + Chrome, niente emulatore

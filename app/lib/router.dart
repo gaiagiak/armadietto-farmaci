@@ -4,6 +4,7 @@ import 'ui/screens/aggiungi_screen.dart';
 import 'ui/screens/armadietto_screen.dart';
 import 'ui/screens/dettaglio_screen.dart';
 import 'ui/screens/cerca_screen.dart';
+import 'ui/screens/impostazioni_screen.dart';
 
 /// La mappa delle pagine dell'app: ogni indirizzo corrisponde a una schermata.
 final router = GoRouter(
@@ -21,6 +22,10 @@ final router = GoRouter(
          GoRoute(
           path: 'cerca',
           builder: (context, state) => const CercaScreen(),
+        ),
+        GoRoute(
+          path: 'impostazioni',
+          builder: (context, state) => const ImpostazioniScreen(),
         ),
         // /confezione/<id>
         GoRoute(

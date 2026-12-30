@@ -1,22 +1,23 @@
-
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'router.dart';
+import 'state/impostazioni_provider.dart';
 import 'ui/tema.dart';
 
-/// Il widget radice: configura l'app (titolo, temi) e la navigazione.
-class App extends StatelessWidget {
+/// Il widget radice: configura l'app (titolo, temi, lingua) e la navigazione.
+class App extends ConsumerWidget {
   const App({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return MaterialApp.router(
       title: 'Armadietto dei farmaci',
       debugShowCheckedModeBanner: false,
       theme: temaChiaro(),
       darkTheme: temaScuro(),
-      themeMode: ThemeMode.system,
-      routerConfig: router, // la mappa delle pagine
+      themeMode: ref.watch(temaProvider), // scelto nelle Impostazioni
+      routerConfig: router,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       supportedLocales: const [Locale('it')],
       locale: const Locale('it'),

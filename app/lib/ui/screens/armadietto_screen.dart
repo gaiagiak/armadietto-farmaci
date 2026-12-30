@@ -28,6 +28,11 @@ class ArmadiettoScreen extends ConsumerWidget {
             icon: const Icon(Icons.search),
             onPressed: () => context.go('/cerca'),
           ),
+          IconButton(
+            tooltip: 'Impostazioni',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.go('/impostazioni'),
+          ),
         ],
         ),
       body: confezioni.isEmpty

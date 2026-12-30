@@ -13,12 +13,16 @@ class CatalogoNotifier extends AsyncNotifier<Catalogo> {
     return repository.leggi() ?? await repository.scarica();
   }
 
-  /// Scarica di nuovo il catalogo (servirà nelle Impostazioni).
-  Future<void> aggiorna() async {
-    state = const AsyncLoading();
-    state = await AsyncValue.guard(
-      () => ref.read(catalogoRepositoryProvider).scarica(),
-    );
+  /// Scarica di nuovo il catalogo. Restituisce true se ci è riuscito;
+  /// se fallisce (per esempio senza rete) resta il catalogo di prima.
+  Future<bool> aggiorna() async {
+    try {
+      final nuovo = await ref.read(catalogoRepositoryProvider).scarica();
+      state = AsyncData(nuovo);
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 }
 

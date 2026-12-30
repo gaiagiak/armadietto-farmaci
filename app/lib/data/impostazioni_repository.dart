@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_ce/hive_ce.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'nomi_box.dart';
 
@@ -18,6 +19,15 @@ class ImpostazioniRepository {
 
   void salvaGiorniPreavviso(int giorni) =>
       _box.put(_chiaveGiorniPreavviso, giorni);
+  
+  static const _chiaveTema = 'tema';
+
+  ThemeMode leggiTema() {
+    final nome = _box.get(_chiaveTema) as String?;
+    return ThemeMode.values.where((t) => t.name == nome).firstOrNull ?? ThemeMode.system;
+  }
+
+  void salvaTema(ThemeMode tema) => _box.put(_chiaveTema, tema.name);
 }
 
 final impostazioniRepositoryProvider =
