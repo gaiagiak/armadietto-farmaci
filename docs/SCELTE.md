@@ -239,6 +239,25 @@ Per ogni scelta: cosa ho deciso, perché, e cosa ho scartato.
 - **"Aggiornamento in corso" è stato effimero** della sola scheda
   (ConsumerStatefulWidget); dopo l'await si controlla mounted.
 
+  ## Grafica: Stile 5
+
+- **Scelto tra 4 proposte** (con Daniele): sfondo crema, intestazione menta,
+  card bianche con ombra calda, verde petrolio per le azioni.
+- **Tutto nel tema (tema.dart):** una funzione costruisce tema chiaro e scuro;
+  i temi dei componenti (card, barre, pulsanti, campi) cambiano l'aspetto di
+  tutta l'app senza toccare le schermate. ColorScheme.fromSeed genera la palette,
+  copyWith impone i colori esatti della bozza.
+- **Ombre con significato (Material):** la card dei contatori ha più ombra delle
+  righe perché sta "più in alto"; nel tema scuro niente ombre, separano i toni.
+- **Contatori scaduti / in scadenza / a posto** con contaPerStato (funzione pura,
+  testata), in una card sovrapposta all'intestazione con uno Stack.
+- **Accessibilità:** icone negli stati (lo stato non dipende solo dal colore),
+  Semantics sui contatori per i lettori di schermo.
+- **Stato vuoto come invito all'azione** (icona, spiegazione, pulsante Cerca).
+- **Font di sistema** invece di quelli della bozza: niente download, l'app
+  funziona offline.
+- **Nota sul foglio AIFA** sotto i pulsanti, per non spezzare il gruppo delle azioni.
+
 ## Ambiente di sviluppo
 
 ### Telefono reale + Chrome, niente emulatore
