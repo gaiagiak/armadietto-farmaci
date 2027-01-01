@@ -9,6 +9,7 @@ import '../../models/operazioni.dart';
 import '../../state/armadietto_provider.dart';
 import '../../state/catalogo_provider.dart';
 import '../formati.dart';
+import '../widgets/larghezza_massima.dart';
 
 /// Il modulo di una confezione. Tre modi di partire:
 /// - vuoto (inserimento a mano);
@@ -180,148 +181,154 @@ class _AggiungiScreenState extends ConsumerState<AggiungiScreen> {
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            // Se viene dal catalogo, i dati AIFA in una scheda
-            if (farmaco != null) ...[
-              Card(
-                child: ListTile(
-                  leading: const Icon(Icons.medication_outlined),
-                  title: Text(farmaco.nome),
-                  subtitle: Text(
-                    '${farmaco.confezione}\n${farmaco.principioAttivo}',
-                  ),
-                  isThreeLine: true,
-                ),
-              ),
-              const SizedBox(height: 16),
-            ] else ...[
-              TextFormField(
-                controller: _nome,
-                textCapitalization: TextCapitalization.sentences,
-                decoration: const InputDecoration(
-                  labelText: 'Nome del farmaco',
-                  hintText: 'Es. Tachipirina 500 mg',
-                ),
-                validator: (testo) => (testo == null || testo.trim().isEmpty)
-                    ? 'Scrivi il nome del farmaco'
-                    : null,
-              ),
-              const SizedBox(height: 16),
-            ],
-            InkWell(
-              onTap: _scegliScadenza,
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: 'Scadenza sulla scatola',
-                  prefixIcon: const Icon(Icons.event_outlined),
-                  errorText: _erroreScadenza
-                      ? 'Scegli la data di scadenza'
-                      : null,
-                ),
-                child: Text(
-                  scadenza == null
-                      ? 'Tocca per scegliere'
-                      : dataBreve(scadenza),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
+          child: LarghezzaMassima(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Expanded(child: Text('Confezioni uguali')),
-                IconButton.outlined(
-                  onPressed: _quantita > 1
-                      ? () => setState(() => _quantita--)
-                      : null,
-                  icon: const Icon(Icons.remove),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    '$_quantita',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ),
-                IconButton.filled(
-                  onPressed: _quantita < 99
-                      ? () => setState(() => _quantita++)
-                      : null,
-                  icon: const Icon(Icons.add),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Si contano (compresse, bustine…)'),
-              subtitle: const Text('Potrai segnare ogni uso'),
-              value: _contabile,
-              onChanged: (valore) => setState(() => _contabile = valore),
-            ),
-            if (_contabile)
-              TextFormField(
-                controller: _unita,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Quante in ogni scatola',
-                  suffixText: 'unità',
-                ),
-                validator: (testo) {
-                  final numero = int.tryParse(testo ?? '');
-                  return (numero == null || numero <= 0)
-                      ? 'Scrivi un numero maggiore di 0'
-                      : null;
-                },
-              ),
-            // Già aperta: solo per una confezione nuova che non si conta
-            if (!modifica && !_contabile) ...[
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('La confezione è già aperta'),
-                subtitle: const Text('Potrai segnarlo anche dopo'),
-                value: _giaAperta,
-                onChanged: (valore) => setState(() => _giaAperta = valore),
-              ),
-              if (_giaAperta) ...[
-                InkWell(
-                  onTap: _scegliApertura,
-                  child: InputDecorator(
-                    decoration: const InputDecoration(
-                      labelText: 'Aperta il',
-                      prefixIcon: Icon(Icons.lock_open),
+                // Se viene dal catalogo, i dati AIFA in una scheda
+                if (farmaco != null) ...[
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.medication_outlined),
+                      title: Text(farmaco.nome),
+                      subtitle: Text(
+                        '${farmaco.confezione}\n${farmaco.principioAttivo}',
+                      ),
+                      isThreeLine: true,
                     ),
-                    child: Text(dataBreve(_dataApertura)),
+                  ),
+                  const SizedBox(height: 16),
+                ] else ...[
+                  TextFormField(
+                    controller: _nome,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(
+                      labelText: 'Nome del farmaco',
+                      hintText: 'Es. Tachipirina 500 mg',
+                    ),
+                    validator: (testo) =>
+                        (testo == null || testo.trim().isEmpty)
+                        ? 'Scrivi il nome del farmaco'
+                        : null,
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                InkWell(
+                  onTap: _scegliScadenza,
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      labelText: 'Scadenza sulla scatola',
+                      prefixIcon: const Icon(Icons.event_outlined),
+                      errorText: _erroreScadenza
+                          ? 'Scegli la data di scadenza'
+                          : null,
+                    ),
+                    child: Text(
+                      scadenza == null
+                          ? 'Tocca per scegliere'
+                          : dataBreve(scadenza),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                TextFormField(
-                  controller: _giorniValidita,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    labelText: 'Validità dopo l\'apertura',
-                    suffixText: 'giorni',
-                    helperText: 'La trovi sul foglio illustrativo',
+                Row(
+                  children: [
+                    const Expanded(child: Text('Confezioni uguali')),
+                    IconButton.outlined(
+                      onPressed: _quantita > 1
+                          ? () => setState(() => _quantita--)
+                          : null,
+                      icon: const Icon(Icons.remove),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Text(
+                        '$_quantita',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    IconButton.filled(
+                      onPressed: _quantita < 99
+                          ? () => setState(() => _quantita++)
+                          : null,
+                      icon: const Icon(Icons.add),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Si contano (compresse, bustine…)'),
+                  subtitle: const Text('Potrai segnare ogni uso'),
+                  value: _contabile,
+                  onChanged: (valore) => setState(() => _contabile = valore),
+                ),
+                if (_contabile)
+                  TextFormField(
+                    controller: _unita,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Quante in ogni scatola',
+                      suffixText: 'unità',
+                    ),
+                    validator: (testo) {
+                      final numero = int.tryParse(testo ?? '');
+                      return (numero == null || numero <= 0)
+                          ? 'Scrivi un numero maggiore di 0'
+                          : null;
+                    },
                   ),
-                  validator: (testo) {
-                    final numero = int.tryParse(testo ?? '');
-                    return (numero == null || numero <= 0)
-                        ? 'Scrivi un numero maggiore di 0'
-                        : null;
-                  },
+                // Già aperta: solo per una confezione nuova che non si conta
+                if (!modifica && !_contabile) ...[
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('La confezione è già aperta'),
+                    subtitle: const Text('Potrai segnarlo anche dopo'),
+                    value: _giaAperta,
+                    onChanged: (valore) => setState(() => _giaAperta = valore),
+                  ),
+                  if (_giaAperta) ...[
+                    InkWell(
+                      onTap: _scegliApertura,
+                      child: InputDecorator(
+                        decoration: const InputDecoration(
+                          labelText: 'Aperta il',
+                          prefixIcon: Icon(Icons.lock_open),
+                        ),
+                        child: Text(dataBreve(_dataApertura)),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _giorniValidita,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Validità dopo l\'apertura',
+                        suffixText: 'giorni',
+                        helperText: 'La trovi sul foglio illustrativo',
+                      ),
+                      validator: (testo) {
+                        final numero = int.tryParse(testo ?? '');
+                        return (numero == null || numero <= 0)
+                            ? 'Scrivi un numero maggiore di 0'
+                            : null;
+                      },
+                    ),
+                  ],
+                ],
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: _salva,
+                  icon: Icon(modifica ? Icons.check : Icons.add),
+                  label: Text(
+                    modifica ? 'Salva modifiche' : 'Aggiungi all\'armadietto',
+                  ),
                 ),
               ],
-            ],
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: _salva,
-              icon: Icon(modifica ? Icons.check : Icons.add),
-              label: Text(
-                modifica ? 'Salva modifiche' : 'Aggiungi all\'armadietto',
-              ),
             ),
-          ],
+          ),
         ),
       ),
     );

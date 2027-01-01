@@ -7,6 +7,7 @@ import '../../models/catalogo.dart';
 import '../../state/catalogo_provider.dart';
 import '../formati.dart';
 import '../tema.dart';
+import '../widgets/larghezza_massima.dart';
 
 /// La ricerca nel catalogo AIFA: si scrive, i risultati si aggiornano,
 /// e toccando un farmaco si apre il modulo Aggiungi già compilato.
@@ -73,39 +74,41 @@ class _CercaScreenState extends ConsumerState<CercaScreen> {
   Widget _ricerca(Catalogo catalogo) {
     final risultati = catalogo.cerca(_testo.text);
 
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextField(
-            controller: _testo,
-            autofocus: true,
-            decoration: InputDecoration(
-              hintText: 'Nome o principio attivo',
-              prefixIcon: const Icon(Icons.search),
-              suffixIcon: _testo.text.isEmpty
-                  ? null
-                  : IconButton(
-                      tooltip: 'Cancella',
-                      icon: const Icon(Icons.close),
-                      onPressed: () => setState(_testo.clear),
-                    ),
+    return LarghezzaMassima(
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextField(
+              controller: _testo,
+              autofocus: true,
+              decoration: InputDecoration(
+                hintText: 'Nome o principio attivo',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _testo.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Cancella',
+                        icon: const Icon(Icons.close),
+                        onPressed: () => setState(_testo.clear),
+                      ),
+              ),
+              onChanged: (_) => setState(() {}), // ricalcola i risultati
             ),
-            onChanged: (_) => setState(() {}), // ricalcola i risultati
           ),
-        ),
-        Expanded(child: _elenco(risultati)),
-        // La licenza CC-BY chiede di citare la fonte dei dati
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: Text(
-            'Dati ${catalogo.fonte} · licenza ${catalogo.licenza} · '
-            'aggiornati al ${dataEstesa(DateTime.parse(catalogo.aggiornato))}',
-            style: Theme.of(context).textTheme.bodySmall,
-            textAlign: TextAlign.center,
+          Expanded(child: _elenco(risultati)),
+          // La licenza CC-BY chiede di citare la fonte dei dati
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              'Dati ${catalogo.fonte} · licenza ${catalogo.licenza} · '
+              'aggiornati al ${dataEstesa(DateTime.parse(catalogo.aggiornato))}',
+              style: Theme.of(context).textTheme.bodySmall,
+              textAlign: TextAlign.center,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -186,8 +189,9 @@ class _RigaFarmaco extends StatelessWidget {
                     ),
                     Text(
                       farmaco.principioAttivo,
-                      style: tema.textTheme.labelSmall
-                          ?.copyWith(color: colori.onSurfaceVariant),
+                      style: tema.textTheme.labelSmall?.copyWith(
+                        color: colori.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),

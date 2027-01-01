@@ -5,6 +5,7 @@ import '../../data/impostazioni_repository.dart';
 import '../../state/catalogo_provider.dart';
 import '../../state/impostazioni_provider.dart';
 import '../formati.dart';
+import '../widgets/larghezza_massima.dart';
 
 /// Le impostazioni: preavviso delle scadenze, tema, elenco farmaci AIFA.
 class ImpostazioniScreen extends ConsumerWidget {
@@ -19,93 +20,98 @@ class ImpostazioniScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Impostazioni')),
-      body: ListView(
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        children: [
-          // --- Avvisi ---
-          Text('Avvisi', style: testi.titleSmall),
-          const SizedBox(height: 8),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+        child: LarghezzaMassima(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // --- Avvisi ---
+              Text('Avvisi', style: testi.titleSmall),
+              const SizedBox(height: 8),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Expanded(
-                        child: Text('Segnala come "in scadenza"'),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text('Segnala come "in scadenza"'),
+                          ),
+                          Text('$giorni giorni prima', style: testi.titleSmall),
+                        ],
                       ),
-                      Text('$giorni giorni prima', style: testi.titleSmall),
+                      Slider(
+                        value: giorni.toDouble(),
+                        min: 7,
+                        max: 90,
+                        divisions: 83, // un passo per ogni giorno, da 7 a 90
+                        label: '$giorni giorni',
+                        onChanged: (valore) => ref
+                            .read(giorniPreavvisoProvider.notifier)
+                            .cambia(valore.round()),
+                      ),
+                      TextButton(
+                        onPressed: giorni == predefiniti
+                            ? null
+                            : () => ref
+                                  .read(giorniPreavvisoProvider.notifier)
+                                  .cambia(predefiniti),
+                        child: const Text('Ripristina 30 giorni'),
+                      ),
                     ],
                   ),
-                  Slider(
-                    value: giorni.toDouble(),
-                    min: 7,
-                    max: 90,
-                    divisions: 83, // un passo per ogni giorno, da 7 a 90
-                    label: '$giorni giorni',
-                    onChanged: (valore) => ref
-                        .read(giorniPreavvisoProvider.notifier)
-                        .cambia(valore.round()),
-                  ),
-                  TextButton(
-                    onPressed: giorni == predefiniti
-                        ? null
-                        : () => ref
-                            .read(giorniPreavvisoProvider.notifier)
-                            .cambia(predefiniti),
-                    child: const Text('Ripristina 30 giorni'),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 24),
+              const SizedBox(height: 24),
 
-          // --- Aspetto ---
-          Text('Aspetto', style: testi.titleSmall),
-          const SizedBox(height: 8),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: SegmentedButton<ThemeMode>(
-                segments: const [
-                  ButtonSegment(
-                    value: ThemeMode.system,
-                    label: Text('Sistema'),
-                    icon: Icon(Icons.brightness_auto),
+              // --- Aspetto ---
+              Text('Aspetto', style: testi.titleSmall),
+              const SizedBox(height: 8),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: SegmentedButton<ThemeMode>(
+                    segments: const [
+                      ButtonSegment(
+                        value: ThemeMode.system,
+                        label: Text('Sistema'),
+                        icon: Icon(Icons.brightness_auto),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.light,
+                        label: Text('Chiaro'),
+                        icon: Icon(Icons.light_mode),
+                      ),
+                      ButtonSegment(
+                        value: ThemeMode.dark,
+                        label: Text('Scuro'),
+                        icon: Icon(Icons.dark_mode),
+                      ),
+                    ],
+                    selected: {tema},
+                    onSelectionChanged: (scelta) =>
+                        ref.read(temaProvider.notifier).cambia(scelta.first),
                   ),
-                  ButtonSegment(
-                    value: ThemeMode.light,
-                    label: Text('Chiaro'),
-                    icon: Icon(Icons.light_mode),
-                  ),
-                  ButtonSegment(
-                    value: ThemeMode.dark,
-                    label: Text('Scuro'),
-                    icon: Icon(Icons.dark_mode),
-                  ),
-                ],
-                selected: {tema},
-                onSelectionChanged: (scelta) =>
-                    ref.read(temaProvider.notifier).cambia(scelta.first),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 24),
+              const SizedBox(height: 24),
 
-          // --- Dati ---
-          Text('Dati', style: testi.titleSmall),
-          const SizedBox(height: 8),
-          const _SchedaCatalogo(),
-          const SizedBox(height: 16),
-          Text(
-            'Fonte: AIFA, open data, licenza CC-BY 4.0. L\'app registra ciò '
-            'che inserisci e non dà consigli medici.',
-            style: testi.bodySmall,
+              // --- Dati ---
+              Text('Dati', style: testi.titleSmall),
+              const SizedBox(height: 8),
+              const _SchedaCatalogo(),
+              const SizedBox(height: 16),
+              Text(
+                'Fonte: AIFA, open data, licenza CC-BY 4.0. L\'app registra ciò '
+                'che inserisci e non dà consigli medici.',
+                style: testi.bodySmall,
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -130,9 +136,11 @@ class _SchedaCatalogoState extends ConsumerState<_SchedaCatalogo> {
     setState(() => _inCorso = false);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(riuscito
-            ? 'Elenco aggiornato'
-            : 'Aggiornamento non riuscito: controlla la connessione'),
+        content: Text(
+          riuscito
+              ? 'Elenco aggiornato'
+              : 'Aggiornamento non riuscito: controlla la connessione',
+        ),
       ),
     );
   }
@@ -151,7 +159,8 @@ class _SchedaCatalogoState extends ConsumerState<_SchedaCatalogo> {
             '${dataEstesa(DateTime.parse(c.aggiornato))}',
           ),
           loading: () => const Text('Scaricamento in corso…'),
-          error: (errore, _) => const Text('Non scaricato: serve la connessione'),
+          error: (errore, _) =>
+              const Text('Non scaricato: serve la connessione'),
         ),
         trailing: _inCorso
             ? const SizedBox(

@@ -104,5 +104,4 @@ void main() {
     expect(unitaDallaDescrizione('0,5 mg/ml collirio, 10 ml'), isNull);
   });
 
-  
 }

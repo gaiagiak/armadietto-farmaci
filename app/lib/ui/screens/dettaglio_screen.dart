@@ -10,6 +10,7 @@ import '../../state/armadietto_provider.dart';
 import '../../state/impostazioni_provider.dart';
 import '../formati.dart';
 import '../widgets/etichetta_scadenza.dart';
+import '../widgets/larghezza_massima.dart';
 
 /// La pagina di una singola confezione.
 /// Riceve solo l'id (dall'indirizzo) e cerca la confezione nell'armadietto:
@@ -50,19 +51,21 @@ class DettaglioScreen extends ConsumerWidget {
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 16,
-          children: [
-            _Intestazione(confezione: confezione),
-            _SchedaScadenza(
-              confezione: confezione,
-              giorniPreavviso: giorniPreavviso,
-            ),
-            _SchedaInformazioni(confezione: confezione),
-            _Azioni(confezione: confezione),
-            if (confezione.farmaco != null) const _NotaFoglio(),
-          ],
+        child: LarghezzaMassima(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: 16,
+              children: [
+                _Intestazione(confezione: confezione),
+                _SchedaScadenza(
+                  confezione: confezione,
+                  giorniPreavviso: giorniPreavviso,
+                ),
+              _SchedaInformazioni(confezione: confezione),
+              _Azioni(confezione: confezione),
+              if (confezione.farmaco != null) const _NotaFoglio(),
+            ],
+          ),
         ),
       ),
     );

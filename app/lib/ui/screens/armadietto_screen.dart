@@ -7,6 +7,7 @@ import '../../models/scadenza.dart';
 import '../../state/armadietto_provider.dart';
 import '../../state/impostazioni_provider.dart';
 import '../tema.dart';
+import '../widgets/larghezza_massima.dart';
 import '../widgets/riga_confezione.dart';
 
 /// La schermata principale: i contatori e l'elenco delle confezioni in uso,
@@ -35,6 +36,8 @@ class ArmadiettoScreen extends ConsumerWidget {
           ),
         ],
       ),
+      // La lista occupa tutta la finestra; i contenuti dentro sono centrati
+      // con LarghezzaMassima, così su schermi larghi le righe non si allungano.
       body: confezioni.isEmpty
           ? const _ArmadiettoVuoto()
           : ListView(
@@ -46,26 +49,30 @@ class ArmadiettoScreen extends ConsumerWidget {
                     giorniPreavviso: giorniPreavviso,
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-                  child: Text(
-                    'Ordinati per scadenza',
-                    style: Theme.of(context).textTheme.titleSmall,
+                LarghezzaMassima(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                    child: Text(
+                      'Ordinati per scadenza',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
                   ),
                 ),
                 for (final confezione in confezioni)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                    // Scorrendo la card verso sinistra si elimina la confezione
-                    child: Dismissible(
-                      key: ValueKey(confezione.id),
-                      direction: DismissDirection.endToStart,
-                      background: const _SfondoElimina(),
-                      onDismissed: (_) => _elimina(context, ref, confezione),
-                      child: RigaConfezione(
-                        confezione: confezione,
-                        giorniPreavviso: giorniPreavviso,
-                        onTap: () => context.go('/confezione/${confezione.id}'),
+                  LarghezzaMassima(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                      // Scorrendo la card verso sinistra si elimina la confezione
+                      child: Dismissible(
+                        key: ValueKey(confezione.id),
+                        direction: DismissDirection.endToStart,
+                        background: const _SfondoElimina(),
+                        onDismissed: (_) => _elimina(context, ref, confezione),
+                        child: RigaConfezione(
+                          confezione: confezione,
+                          giorniPreavviso: giorniPreavviso,
+                          onTap: () => context.go('/confezione/${confezione.id}'),
+                        ),
                       ),
                     ),
                   ),
@@ -108,31 +115,38 @@ class _Riepilogo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Stack(
       children: [
+        // La striscia menta resta a tutta larghezza, come l'AppBar
         Container(
-          height: 48,
+          height: 32,
           decoration: BoxDecoration(
             color: coloreIntestazione(Theme.of(context).brightness),
             borderRadius:
-                const BorderRadius.vertical(bottom: Radius.circular(32)),
+                const BorderRadius.vertical(bottom: Radius.circular(24)),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-          child: Card(
-            elevation: 3, // più "in alto" delle righe: ombra più marcata
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Row(
-                children: [
-                  for (final stato in const [
-                    StatoScadenza.scaduto,
-                    StatoScadenza.inScadenza,
-                    StatoScadenza.ok,
-                  ])
-                    Expanded(
-                      child: _Contatore(stato: stato, numero: conteggi[stato] ?? 0),
-                    ),
-                ],
+        // La card dei contatori invece è centrata come le righe
+        LarghezzaMassima(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+            child: Card(
+              elevation: 3, // più "in alto" delle righe: ombra più marcata
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                child: Row(
+                  children: [
+                    for (final stato in const [
+                      StatoScadenza.scaduto,
+                      StatoScadenza.inScadenza,
+                      StatoScadenza.ok,
+                    ])
+                      Expanded(
+                        child: _Contatore(
+                          stato: stato,
+                          numero: conteggi[stato] ?? 0,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
